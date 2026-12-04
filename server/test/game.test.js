@@ -6,6 +6,8 @@ import {
   COIN_KINDS,
   COIN_RESPAWN_MS,
   INVULNERABILITY_MS,
+  FFA_LIVES,
+  GAME_MODES,
   LARGE_SPAWN_TILES,
   MAP_SIZES,
   MAX_PLAYERS,
@@ -92,7 +94,7 @@ function tileKeys(tiles) {
   return new Set(tiles.map((tile) => `${tile.x},${tile.y}`));
 }
 
-test('small map generation has border, pillars, connected floor, and four corners', () => {
+test('small map generation has border, random interior, connected floor, and four corners', () => {
   const map = generateMap(mulberry32(123));
   assert.equal(map.grid.length, MAP_SIZES.small.height);
   assert.equal(map.grid[0].length, MAP_SIZES.small.width);
@@ -106,14 +108,19 @@ test('small map generation has border, pillars, connected floor, and four corner
     assert.equal(map.grid[y][MAP_SIZES.small.width - 1], TILE.STONE);
   }
 
-  for (let y = 2; y < MAP_SIZES.small.height - 1; y += 2) {
-    for (let x = 2; x < MAP_SIZES.small.width - 1; x += 2) {
-      assert.equal(map.grid[y][x], TILE.STONE);
-    }
+  const interior = [];
+  for (let y = 1; y < MAP_SIZES.small.height - 1; y += 1) {
+    for (let x = 1; x < MAP_SIZES.small.width - 1; x += 1) interior.push(map.grid[y][x]);
   }
+  assert.ok(interior.includes(TILE.FLOOR));
+  assert.ok(interior.includes(TILE.BRICK));
+  const evenEvenStone = [];
+  for (let y = 2; y < MAP_SIZES.small.height - 1; y += 2) {
+    for (let x = 2; x < MAP_SIZES.small.width - 1; x += 2) evenEvenStone.push(map.grid[y][x] === TILE.STONE);
+  }
+  assert.ok(evenEvenStone.some((v) => !v));
 
   assert.ok(map.component.length >= 48);
-  assert.ok(map.grid.flat().includes(TILE.BRICK));
 
   const spawns = assignSpawnTiles(4, mulberry32(123));
   assert.equal(spawns.length, 4);
@@ -140,11 +147,12 @@ test('large map generation is 19x15 and includes corners plus middle spawns', ()
     assert.equal(map.grid[y][MAP_SIZES.large.width - 1], TILE.STONE);
   }
 
-  for (let y = 2; y < MAP_SIZES.large.height - 1; y += 2) {
-    for (let x = 2; x < MAP_SIZES.large.width - 1; x += 2) {
-      assert.equal(map.grid[y][x], TILE.STONE);
-    }
+  const interior = [];
+  for (let y = 1; y < MAP_SIZES.large.height - 1; y += 1) {
+    for (let x = 1; x < MAP_SIZES.large.width - 1; x += 1) interior.push(map.grid[y][x]);
   }
+  assert.ok(interior.includes(TILE.FLOOR));
+  assert.ok(interior.includes(TILE.BRICK));
 
   assert.ok(map.component.length >= 90);
   const spawns = assignSpawnTiles(MAX_PLAYERS, mulberry32(456));
@@ -507,18 +515,31 @@ test('explosions chain-trigger other bombs', () => {
   assert.ok(game.flames.some((flame) => flame.x === 5 && flame.y === 3));
 });
 
-test('players may step off their bomb but cannot walk back onto it', () => {
+test('players may step off their bomb and can push it when space is free', () => {
   const { game } = makeGame();
   const player = game.players.get('a');
   player.x = 3;
   player.y = 3;
-  player.lastMoveAt = Number.NEGATIVE_INFINITY;
 
   assert.equal(game.placeBomb('a', 0), true);
   assert.equal(game.move('a', 'right', 500), true);
   assert.equal(player.x, 4);
-  assert.equal(game.move('a', 'left', 700), false);
-  assert.equal(player.x, 4);
+
+  // Moving back pushes the bomb left if there is room.
+  assert.equal(game.move('a', 'left', 700), true);
+  assert.equal(player.x, 3);
+  assert.equal(game.bombs[0].x, 2);
+  assert.equal(game.bombs[0].y, 3);
+
+  // But a bomb cannot be pushed into a wall.
+  game.grid[3][1] = 1; // STONE
+  player.x = 3;
+  player.y = 3;
+  player.lastMoveAt = -Infinity;
+  // bomb is at 2,3 now; pushing left would go to 1,3 which is stone
+  assert.equal(game.move('a', 'left', 900), false);
+  assert.equal(player.x, 3);
+  assert.equal(game.bombs[0].x, 2);
 });
 
 test('a player can only have one active bomb', () => {
@@ -676,4 +697,97 @@ test('disconnecting drops the player coins and removes their bombs', () => {
   assert.equal(game.players.has('a'), false);
   assert.equal(game.bombs.length, 0);
   assert.equal(game.coins.length, 4);
+});
+
+
+test('FFA mode gives players lives and bombs remove one life', () => {
+  const { game } = makeGame();
+  // Recreate as FFA
+  const map = flatMap();
+  const ffa = new Game({
+    members: [
+      { id: 'a', name: 'Alpha', colorIndex: 0 },
+      { id: 'b', name: 'Bravo', colorIndex: 1 },
+    ],
+    rng: mulberry32(7),
+    now: 0,
+    mapData: map,
+    durationMs: 60_000,
+    mode: GAME_MODES.FFA,
+  });
+  ffa.coins = [];
+  ffa.powerups = [];
+  ffa.events = [];
+  const a = ffa.players.get('a');
+  const b = ffa.players.get('b');
+  a.x = 3; a.y = 3; b.x = 8; b.y = 7;
+  assert.equal(a.lives, FFA_LIVES);
+  assert.equal(a.alive, true);
+  assert.equal(ffa.coins.length, 0);
+
+  assert.equal(ffa.damagePlayer('a', 1000), true);
+  assert.equal(a.lives, FFA_LIVES - 1);
+  assert.equal(a.alive, true);
+  assert.equal(ffa.damagePlayer('a', 1000), false); // invulnerable
+  assert.equal(ffa.damagePlayer('a', 1000 + INVULNERABILITY_MS), true);
+  assert.equal(ffa.damagePlayer('a', 1000 + INVULNERABILITY_MS * 2), true);
+  assert.equal(a.lives, 0);
+  assert.equal(a.alive, false);
+});
+
+test('FFA mode ends when one player remains and has no coin/powerup spawns', () => {
+  const map = flatMap();
+  const ffa = new Game({
+    members: [
+      { id: 'a', name: 'Alpha', colorIndex: 0 },
+      { id: 'b', name: 'Bravo', colorIndex: 1 },
+    ],
+    rng: mulberry32(7),
+    now: 0,
+    mapData: map,
+    durationMs: 60_000,
+    mode: GAME_MODES.FFA,
+  });
+  assert.equal(ffa.coins.length, 0);
+  assert.equal(ffa.powerups.length, 0);
+  ffa.nextCoinAt = 0;
+  ffa.nextSpecialCoinAt = 0;
+  ffa.nextPowerupAt = 0;
+  ffa.tick(20_000);
+  assert.equal(ffa.coins.length, 0);
+  assert.equal(ffa.powerups.length, 0);
+
+  const a = ffa.players.get('a');
+  a.lives = 1;
+  ffa.damagePlayer('a', 1000);
+  assert.equal(a.alive, false);
+  ffa.tick(1001);
+  assert.equal(ffa.finished, true);
+  const results = ffa.getResults();
+  assert.equal(results.mode, GAME_MODES.FFA);
+  assert.deepEqual(results.winnerIds, ['b']);
+});
+
+test('bombs can be pushed when the destination tile is free', () => {
+  const { game } = makeGame();
+  const a = game.players.get('a');
+  a.x = 3; a.y = 3;
+  a.lastMoveAt = Number.NEGATIVE_INFINITY;
+  assert.equal(game.placeBomb('a', 0), true);
+  // step off bomb first
+  assert.equal(game.move('a', 'left', 200), true);
+  assert.equal(a.x, 2);
+  a.lastMoveAt = Number.NEGATIVE_INFINITY;
+  // push bomb to the right
+  assert.equal(game.move('a', 'right', 400), true);
+  assert.equal(a.x, 3);
+  const bomb = game.bombs[0];
+  assert.equal(bomb.x, 4);
+  assert.equal(bomb.y, 3);
+
+  // cannot push into wall
+  game.grid[3][5] = TILE.STONE;
+  a.x = 3; a.y = 3; a.lastMoveAt = Number.NEGATIVE_INFINITY;
+  assert.equal(game.move('a', 'right', 700), false);
+  assert.equal(bomb.x, 4);
 });

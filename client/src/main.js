@@ -75,8 +75,8 @@ function sendBomb() {
   socket.emit('player:bomb');
 }
 
-async function createRoom(name) {
-  const result = await emitAck('room:create', { name });
+async function createRoom(name, mode = 'coin-rush') {
+  const result = await emitAck('room:create', { name, mode });
   ui.setBusy(false);
 
   if (!result.ok) {
@@ -110,6 +110,11 @@ async function startMatch() {
   if (!result.ok) ui.showToast(result.message ?? 'Could not start the match.', 'error');
 }
 
+async function setMode(mode) {
+  const result = await emitAck('lobby:mode', { mode });
+  if (!result.ok) ui.showToast(result.message ?? 'Could not change mode.', 'error');
+}
+
 async function leaveRoom() {
   if (socket.connected) await emitAck('room:leave', {});
   inGame = false;
@@ -120,14 +125,17 @@ async function leaveRoom() {
 }
 
 ui.setHandlers({
-  onCreate: (name) => {
-    createRoom(name);
+  onCreate: (name, mode) => {
+    createRoom(name, mode);
   },
   onJoin: (code, name) => {
     joinRoom(code, name);
   },
   onStart: () => {
     startMatch();
+  },
+  onMode: (mode) => {
+    setMode(mode);
   },
   onLeave: () => {
     leaveRoom();
@@ -190,9 +198,9 @@ socket.on('game:start', (payload) => {
     scene.onToast = (message) => ui.showToast(message);
   }
 
-  ui.showGame(payload.state.players, myId);
+  ui.showGame(payload.state.players, myId, payload.mode || payload.state.mode || 'coin-rush');
   ui.updateHud(payload.state);
-  ui.showRoundBanner(payload.roundDurationMs);
+  ui.showRoundBanner(payload.roundDurationMs, payload.mode || payload.state.mode || 'coin-rush');
 });
 
 socket.on('game:state', (state) => {

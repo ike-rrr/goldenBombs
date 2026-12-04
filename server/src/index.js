@@ -82,7 +82,7 @@ io.on('connection', (socket) => {
   const canBomb = createRateLimiter(12);
 
   socket.on('room:create', (payload, callback) => {
-    const result = roomManager.createRoom(socket, payload?.name);
+    const result = roomManager.createRoom(socket, payload?.name, payload?.mode);
     reply(callback, result);
   });
 
@@ -93,6 +93,11 @@ io.on('connection', (socket) => {
 
   socket.on('lobby:start', (_payload, callback) => {
     const result = roomManager.start(socket);
+    reply(callback, result);
+  });
+
+  socket.on('lobby:mode', (payload, callback) => {
+    const result = roomManager.setMode(socket, payload?.mode);
     reply(callback, result);
   });
 

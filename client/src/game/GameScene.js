@@ -53,6 +53,7 @@ export class GameScene extends Phaser.Scene {
     this.mapHeight = 11;
     this.activeRound = false;
     this.localInvulnerable = false;
+    this.localAlive = true;
     this.held = new Map();
     this.lastSentAt = 0;
     this.sendCooldownMs = MOVE_SEND_MS;
@@ -117,6 +118,7 @@ export class GameScene extends Phaser.Scene {
 
   triggerBomb() {
     if (!this.activeRound) return;
+    if (this.localAlive === false) return;
     if (this.localInvulnerable) {
       this.onToast?.('Still recovering — no bombs while invulnerable');
       return;
@@ -152,6 +154,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, this.mapWidth * TILE_SIZE, this.mapHeight * TILE_SIZE);
     this.cameras.main.setZoom(1);
     this.activeRound = true;
+    this.localAlive = true;
     this.held.clear();
     this.lastSentAt = 0;
     this.sendCooldownMs = MOVE_SEND_MS;
@@ -237,6 +240,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.activeRound) return;
 
     this.processEvents(state.events ?? []);
+    this.mode = state.mode || this.mode || 'coin-rush';
     this.syncPlayers(state.players ?? []);
     this.syncBombs(state.bombs ?? []);
     this.syncCoins(state.coins ?? []);
@@ -291,6 +295,14 @@ export class GameScene extends Phaser.Scene {
       } else if (event.type === 'explosion') {
         this.cameras.main.shake(100, 0.004);
         this.spawnBurst(center.x, center.y, 'spark-gold', 7, [0xffd447, 0xff7b2f, 0xff4f38]);
+      } else if (event.type === 'player-eliminated') {
+        this.spawnBurst(center.x, center.y, 'spark-white', 14, [0xffffff, 0xff5c6b, 0xffd447]);
+        this.cameras.main.shake(160, 0.008);
+        if (event.playerId === this.localPlayerId) {
+          this.onToast?.('You were eliminated!');
+        }
+      } else if (event.type === 'bomb-move') {
+        // Position is synced from state; optional small dust could go here.
       } else if (event.type === 'player-left') {
         this.onToast?.(`${event.playerId === this.localPlayerId ? 'You' : 'A player'} left the match.`);
       }
@@ -316,6 +328,8 @@ export class GameScene extends Phaser.Scene {
       player.colorIndex = state.colorIndex;
       player.invulnerable = state.invulnerable;
       player.coins = state.coins;
+      player.alive = state.alive !== false;
+      player.lives = state.lives ?? 0;
       player.rangeLevel = state.rangeLevel ?? 0;
       player.speedLevel = state.speedLevel ?? 0;
       player.rangeAura.setVisible(player.rangeLevel > 0);
@@ -323,6 +337,7 @@ export class GameScene extends Phaser.Scene {
 
       if (state.id === this.localPlayerId) {
         this.localInvulnerable = state.invulnerable;
+        this.localAlive = state.alive !== false;
         if (state.moveCooldownMs) {
           this.sendCooldownMs = Math.max(50, Math.min(MOVE_SEND_MS, state.moveCooldownMs - 10));
         }
@@ -333,7 +348,9 @@ export class GameScene extends Phaser.Scene {
         player.label.setText(state.name);
       }
 
-      player.indicator.setVisible(state.id === this.localPlayerId);
+      player.indicator.setVisible(state.id === this.localPlayerId && player.alive);
+      player.container.setAlpha(player.alive ? 1 : 0.28);
+      player.container.setDepth(player.alive ? 20 : 6);
     }
 
     for (const [id, player] of this.playerSprites.entries()) {

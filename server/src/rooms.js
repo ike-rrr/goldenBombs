@@ -1,6 +1,8 @@
 import { randomInt } from 'node:crypto';
 import {
+  DEFAULT_MODE,
   DIRECTIONS,
+  GAME_MODES,
   LOBBY_COUNTDOWN_MS,
   MAX_PLAYERS,
   RESULTS_MS,
@@ -59,12 +61,13 @@ export class RoomManager {
     return code ? this.rooms.get(code) : null;
   }
 
-  createRoom(socket, rawName) {
+  createRoom(socket, rawName, rawMode = DEFAULT_MODE) {
     if (this.getRoomForSocket(socket.id)) {
       return error('ALREADY_IN_ROOM', 'You are already in a room.');
     }
 
     const name = sanitizeName(rawName) || 'Player';
+    const mode = rawMode === GAME_MODES.FFA ? GAME_MODES.FFA : GAME_MODES.COIN_RUSH;
     const code = this.generateRoomCode();
     const now = this.now();
 
@@ -73,6 +76,7 @@ export class RoomManager {
       hostId: socket.id,
       members: new Map(),
       phase: 'lobby',
+      mode,
       createdAt: now,
       lobbyEndsAt: now + LOBBY_COUNTDOWN_MS,
       resultsEndsAt: 0,
@@ -186,6 +190,7 @@ export class RoomManager {
         members: [...room.members.values()],
         now,
         rng: this.rng,
+        mode: room.mode,
       });
     } catch (startError) {
       return error('START_FAILED', startError.message);
@@ -224,6 +229,7 @@ export class RoomManager {
       code: room.code,
       hostId: room.hostId,
       phase: 'lobby',
+      mode: room.mode ?? DEFAULT_MODE,
       maxPlayers: MAX_PLAYERS,
       secondsLeft: Math.max(0, Math.ceil((room.lobbyEndsAt - now) / 1000)),
       countdownMs: Math.max(0, room.lobbyEndsAt - now),
@@ -264,6 +270,16 @@ export class RoomManager {
       resultsEndsAt: room.resultsEndsAt,
       serverNow: now,
     });
+  }
+
+  setMode(socket, rawMode) {
+    const room = this.getRoomForSocket(socket.id);
+    if (!room) return error('NOT_IN_ROOM', 'Join a room first.');
+    if (room.hostId !== socket.id) return error('NOT_HOST', 'Only the host can change mode.');
+    if (room.phase !== 'lobby') return error('NOT_IN_LOBBY', 'Cannot change mode now.');
+    room.mode = rawMode === GAME_MODES.FFA ? GAME_MODES.FFA : GAME_MODES.COIN_RUSH;
+    this.broadcastLobby(room, true);
+    return { ok: true, mode: room.mode };
   }
 
   returnToLobby(room, now) {

@@ -1497,3 +1497,34 @@ kbd {
     transition-duration: 0.001ms !important;
   }
 }
+
+
+/* --- Mode selector / FFA / readability tweaks --- */
+.mode-select { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:8px 0 14px; }
+.mode-card {
+  background: rgba(15, 23, 48, 0.9);
+  border: 2px solid #3a4a7a;
+  color: #d7e3ff;
+  padding: 12px 10px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  box-shadow: 0 4px 0 rgba(0,0,0,0.25);
+}
+.mode-card strong { display:block; font-size: 13px; color:#fff6bf; margin-bottom:6px; letter-spacing:0.04em; }
+.mode-card span { display:block; font-size: 9px; line-height: 1.6; color:#b9c8ef; }
+.mode-card.selected { border-color:#ffd447; background: rgba(54, 44, 16, 0.95); box-shadow: 0 0 0 2px rgba(255,212,71,0.25), 0 4px 0 rgba(0,0,0,0.25); }
+.mode-card:hover { transform: translateY(-1px); }
+.mode-pill { margin: 8px auto 0; display:inline-block; padding:8px 12px; border:2px solid #5d75b8; background:#111a35; color:#ffe9a6; font-size:10px; letter-spacing:0.04em; }
+.mode-pill.mode-ffa { border-color:#ff7b7b; color:#ffd6d6; background:#2a1320; }
+.score-chip.eliminated { opacity: 0.45; filter: grayscale(0.7); }
+.score-chip .score-value { min-width: 42px; text-align:right; font-size: 16px; }
+.hud-block strong { font-size: 28px; }
+.round-timer { font-size: 28px; min-width: 110px; }
+.lobby-hint, .field-label, .countdown-row, .players-heading { font-size: 11px; }
+.lobby-player-name, .score-name, .result-name { font-size: 12px; }
+.result-coins { font-size: 14px; color:#ffe17a; }
+.menu-panel .text-input { font-size: 16px; }
+.btn { font-size: 13px; letter-spacing: 0.03em; }
+.controls-guide-item, .controls-hint span { font-size: 10px; }
+@media (max-width: 700px) { .mode-select { grid-template-columns: 1fr; } }

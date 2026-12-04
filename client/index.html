@@ -57,6 +57,18 @@
               placeholder="PLAYER"
             />
 
+            <div class="field-label">MODE</div>
+            <div id="mode-select" class="mode-select" role="radiogroup" aria-label="Game mode">
+              <button type="button" class="mode-card selected" data-mode="coin-rush">
+                <strong>COIN RUSH</strong>
+                <span>Collect coins &amp; power-ups. Highest score wins.</span>
+              </button>
+              <button type="button" class="mode-card" data-mode="ffa">
+                <strong>ALL VS ALL</strong>
+                <span>3 lives each. Bombs take 1 life. Last standing wins.</span>
+              </button>
+            </div>
+
             <button id="btn-create" class="btn btn-gold btn-wide" type="button">
               CREATE ROOM
             </button>
@@ -119,6 +131,7 @@
             </div>
 
             <div id="room-code-display" class="room-code">-----</div>
+            <div id="lobby-mode-pill" class="mode-pill">MODE: COIN RUSH</div>
 
             <div class="countdown-row">
               <span>MATCH STARTS IN</span>
@@ -151,7 +164,7 @@
               <div class="hud-block hud-coins">
                 <span class="hud-coin-icon" aria-hidden="true"></span>
                 <div>
-                  <span class="hud-label">MY COINS</span>
+                  <span class="hud-label" id="my-stat-label">MY COINS</span>
                   <strong id="my-coins">0</strong>
                 </div>
               </div>

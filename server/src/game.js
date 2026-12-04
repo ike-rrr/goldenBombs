@@ -10,7 +10,10 @@ import {
   COINS_START_LARGE,
   COIN_KINDS,
   COIN_RESPAWN_MS,
+  DEFAULT_MODE,
   DIRECTIONS,
+  FFA_LIVES,
+  GAME_MODES,
   getEscapeTiles,
   getMapSize,
   getSpawnTiles,
@@ -173,30 +176,35 @@ export function generateMap(
       for (let x = 0; x < size.width; x += 1) {
         const isBorder =
           x === 0 || y === 0 || x === size.width - 1 || y === size.height - 1;
-        const isPillar = x % 2 === 0 && y % 2 === 0;
 
-        if (isBorder || isPillar) {
+        if (isBorder) {
           grid[y][x] = TILE.STONE;
-        } else if (rng() < 0.32) {
-          grid[y][x] = TILE.BRICK;
+        } else {
+          // Random interior: mostly floor, some breakable bricks, occasional
+          // indestructible stones. No fixed pillar grid.
+          const roll = rng();
+          if (roll < 0.08) grid[y][x] = TILE.STONE;
+          else if (roll < 0.42) grid[y][x] = TILE.BRICK;
         }
       }
     }
 
-    // Spawn zones and their inward neighbours are always open floor. The rest
-    // of the layout (bricks, coins, route network) stays random.
+    // Spawn zones and their inward neighbours are always open floor.
     for (const tile of [...spawns, ...escapeTiles]) {
       grid[tile.y][tile.x] = TILE.FLOOR;
     }
 
-    // Carve the top/bottom lanes and the centre lane so every spawn zone
-    // belongs to the same walkable network. These tiles are never pillars.
+    // Carve connecting lanes so every spawn belongs to the same walkable
+    // network even with random interior stones.
     for (let x = 1; x < size.width - 1; x += 1) {
       grid[1][x] = TILE.FLOOR;
       grid[size.height - 2][x] = TILE.FLOOR;
+      grid[Math.floor(size.height / 2)][x] = TILE.FLOOR;
     }
     for (let y = 1; y < size.height - 1; y += 1) {
-      grid[y][(size.width - 1) / 2] = TILE.FLOOR;
+      grid[y][1] = TILE.FLOOR;
+      grid[y][size.width - 2] = TILE.FLOOR;
+      grid[y][Math.floor(size.width / 2)] = TILE.FLOOR;
     }
 
     if (!validateSpawnTiles(grid, spawns).ok) continue;
@@ -223,8 +231,9 @@ export function randomRoundDuration(rng = Math.random) {
 }
 
 export class Game {
-  constructor({ members, rng = Math.random, now = Date.now(), mapData = null, durationMs = null }) {
+  constructor({ members, rng = Math.random, now = Date.now(), mapData = null, durationMs = null, mode = DEFAULT_MODE }) {
     this.rng = rng;
+    this.mode = mode === GAME_MODES.FFA ? GAME_MODES.FFA : GAME_MODES.COIN_RUSH;
     this.startedAt = now;
     this.finished = false;
     this.bombSeq = 0;
@@ -241,6 +250,8 @@ export class Game {
         x: 0,
         y: 0,
         coins: 0,
+        lives: this.mode === GAME_MODES.FFA ? FFA_LIVES : 0,
+        alive: true,
         dir: 'down',
         lastMoveAt: Number.NEGATIVE_INFINITY,
         invulnerableUntil: 0,
@@ -301,9 +312,11 @@ export class Game {
     this.powerups = [];
     this.destroyed = [];
 
-    this.spawnStartingCoins(component);
-    this.spawnStartingPowerups(component);
-    this.spawnStartingSpecialCoins(component);
+    if (this.mode === GAME_MODES.COIN_RUSH) {
+      this.spawnStartingCoins(component);
+      this.spawnStartingPowerups(component);
+      this.spawnStartingSpecialCoins(component);
+    }
 
     this.events.push({
       type: 'round-start',
@@ -492,25 +505,45 @@ export class Game {
     const player = this.players.get(playerId);
     const direction = DIRECTIONS[directionName];
     if (!player || !direction) return false;
+    if (player.alive === false) return false;
     if (now - player.lastMoveAt < this.moveCooldownFor(player)) return false;
 
     const targetX = player.x + direction.dx;
     const targetY = player.y + direction.dy;
 
     if (!this.isWalkable(targetX, targetY)) return false;
-    if (this.bombAt(targetX, targetY)) return false;
+
+    const bomb = this.bombAt(targetX, targetY);
+    if (bomb) {
+      const beyondX = targetX + direction.dx;
+      const beyondY = targetY + direction.dy;
+      const blocked =
+        !this.isWalkable(beyondX, beyondY) ||
+        Boolean(this.bombAt(beyondX, beyondY)) ||
+        [...this.players.values()].some(
+          (other) => other.alive !== false && other.id !== player.id && other.x === beyondX && other.y === beyondY,
+        );
+      if (blocked) return false;
+      bomb.x = beyondX;
+      bomb.y = beyondY;
+      this.emitEvent('bomb-move', { bombId: bomb.id, x: bomb.x, y: bomb.y, dir: directionName });
+    }
 
     player.x = targetX;
     player.y = targetY;
     player.dir = directionName;
     player.lastMoveAt = now;
 
-    this.pickupCoins(player, now);
-    this.pickupPowerups(player);
+    if (this.mode === GAME_MODES.COIN_RUSH) {
+      this.pickupCoins(player, now);
+      this.pickupPowerups(player);
+    }
     return true;
   }
 
   pickupCoins(player, now = Date.now()) {
+    if (this.mode !== GAME_MODES.COIN_RUSH) return 0;
+    if (player.alive === false) return 0;
     if (now < player.invulnerableUntil) return 0;
 
     const picked = this.coins.filter((coin) => coin.x === player.x && coin.y === player.y);
@@ -534,6 +567,8 @@ export class Game {
   }
 
   pickupPowerups(player) {
+    if (this.mode !== GAME_MODES.COIN_RUSH) return 0;
+    if (player.alive === false) return 0;
     const picked = this.powerups.filter(
       (powerup) => powerup.x === player.x && powerup.y === player.y,
     );
@@ -575,6 +610,7 @@ export class Game {
 
     const player = this.players.get(playerId);
     if (!player) return false;
+    if (player.alive === false) return false;
     if (now < player.invulnerableUntil) return false;
     if (player.bombsActive >= MAX_ACTIVE_BOMBS) return false;
     if (this.bombAt(player.x, player.y)) return false;
@@ -692,7 +728,30 @@ export class Game {
   damagePlayer(playerId, now = Date.now()) {
     const player = this.players.get(playerId);
     if (!player) return false;
+    if (player.alive === false) return false;
     if (now < player.invulnerableUntil) return false;
+
+    if (this.mode === GAME_MODES.FFA) {
+      player.lives = Math.max(0, (player.lives ?? FFA_LIVES) - 1);
+      player.invulnerableUntil = now + INVULNERABILITY_MS;
+      const eliminated = player.lives <= 0;
+      if (eliminated) {
+        player.alive = false;
+        player.bombsActive = 0;
+      }
+      this.emitEvent('player-hit', {
+        playerId,
+        x: player.x,
+        y: player.y,
+        amount: 1,
+        lives: player.lives,
+        eliminated,
+      });
+      if (eliminated) {
+        this.emitEvent('player-eliminated', { playerId, x: player.x, y: player.y });
+      }
+      return true;
+    }
 
     const amount = Math.min(COINS_DROPPED_ON_HIT, player.coins);
     player.coins -= amount;
@@ -730,28 +789,38 @@ export class Game {
 
     const flameKeys = new Set(this.flames.map((flame) => `${flame.x},${flame.y}`));
     for (const player of [...this.players.values()]) {
+      if (player.alive === false) continue;
       if (flameKeys.has(`${player.x},${player.y}`)) {
         this.damagePlayer(player.id, now);
       }
     }
 
-    if (now >= this.nextCoinAt) {
-      const normalCoins = this.coins.filter(
-        (coin) => (coin.kind ?? COIN_KINDS.NORMAL) === COIN_KINDS.NORMAL,
-      ).length;
-      if (normalCoins < this.maxCoins) this.spawnCoin();
-      this.nextCoinAt = now + COIN_RESPAWN_MS;
+    if (this.mode === GAME_MODES.COIN_RUSH) {
+      if (now >= this.nextCoinAt) {
+        const normalCoins = this.coins.filter(
+          (coin) => (coin.kind ?? COIN_KINDS.NORMAL) === COIN_KINDS.NORMAL,
+        ).length;
+        if (normalCoins < this.maxCoins) this.spawnCoin();
+        this.nextCoinAt = now + COIN_RESPAWN_MS;
+      }
+
+      if (now >= this.nextSpecialCoinAt) {
+        const specialCoins = this.coins.filter((coin) => coin.kind === COIN_KINDS.SPECIAL).length;
+        if (specialCoins < this.maxSpecialCoins) this.spawnSpecialCoin();
+        this.nextSpecialCoinAt = now + SPECIAL_COIN_RESPAWN_MS;
+      }
+
+      if (now >= this.nextPowerupAt) {
+        if (this.powerups.length < this.maxPowerups) this.spawnPowerup();
+        this.nextPowerupAt = now + POWERUP_RESPAWN_MS;
+      }
     }
 
-    if (now >= this.nextSpecialCoinAt) {
-      const specialCoins = this.coins.filter((coin) => coin.kind === COIN_KINDS.SPECIAL).length;
-      if (specialCoins < this.maxSpecialCoins) this.spawnSpecialCoin();
-      this.nextSpecialCoinAt = now + SPECIAL_COIN_RESPAWN_MS;
-    }
-
-    if (now >= this.nextPowerupAt) {
-      if (this.powerups.length < this.maxPowerups) this.spawnPowerup();
-      this.nextPowerupAt = now + POWERUP_RESPAWN_MS;
+    if (this.mode === GAME_MODES.FFA) {
+      const alive = [...this.players.values()].filter((player) => player.alive !== false);
+      if (alive.length <= 1 && this.players.size > 1) {
+        this.finished = true;
+      }
     }
 
     if (now >= this.endsAt) {
@@ -763,12 +832,15 @@ export class Game {
     const player = this.players.get(playerId);
     if (!player) return;
 
-    this.dropCoinsAt(player.x, player.y, player.coins, player.id);
+    if (this.mode === GAME_MODES.COIN_RUSH) {
+      this.dropCoinsAt(player.x, player.y, player.coins, player.id);
+    }
     this.emitEvent('player-left', {
       playerId,
       x: player.x,
       y: player.y,
-      amount: player.coins,
+      amount: this.mode === GAME_MODES.COIN_RUSH ? player.coins : 0,
+      lives: player.lives ?? 0,
     });
 
     const ownedBombs = this.bombs.filter((bomb) => bomb.ownerId === playerId);
@@ -781,6 +853,32 @@ export class Game {
   }
 
   getResults() {
+    if (this.mode === GAME_MODES.FFA) {
+      const ranking = [...this.players.values()]
+        .sort(
+          (a, b) =>
+            Number(b.alive !== false) - Number(a.alive !== false) ||
+            (b.lives ?? 0) - (a.lives ?? 0) ||
+            a.name.localeCompare(b.name),
+        )
+        .map((player) => ({
+          id: player.id,
+          name: player.name,
+          colorIndex: player.colorIndex,
+          coins: player.coins,
+          lives: player.lives ?? 0,
+          alive: player.alive !== false,
+        }));
+
+      const topLives = ranking.length > 0 ? ranking[0].lives : 0;
+      const topAlive = ranking.length > 0 ? ranking[0].alive : false;
+      const winnerIds = ranking
+        .filter((player) => player.alive === topAlive && player.lives === topLives)
+        .map((player) => player.id);
+
+      return { ranking, winnerIds, topCoins: topLives, mode: this.mode, metric: 'lives' };
+    }
+
     const ranking = [...this.players.values()]
       .sort((a, b) => b.coins - a.coins || a.name.localeCompare(b.name))
       .map((player) => ({
@@ -788,12 +886,14 @@ export class Game {
         name: player.name,
         colorIndex: player.colorIndex,
         coins: player.coins,
+        lives: player.lives ?? 0,
+        alive: player.alive !== false,
       }));
 
     const topCoins = ranking.length > 0 ? ranking[0].coins : 0;
     const winnerIds = ranking.filter((player) => player.coins === topCoins).map((p) => p.id);
 
-    return { ranking, winnerIds, topCoins };
+    return { ranking, winnerIds, topCoins, mode: this.mode, metric: 'coins' };
   }
 
   getState(now = Date.now()) {
@@ -804,6 +904,8 @@ export class Game {
       x: player.x,
       y: player.y,
       coins: player.coins,
+      lives: player.lives ?? 0,
+      alive: player.alive !== false,
       dir: player.dir,
       invulnerable: now < player.invulnerableUntil,
       bombsActive: player.bombsActive,
@@ -817,6 +919,7 @@ export class Game {
       serverNow: now,
       timeLeftMs: Math.max(0, this.endsAt - now),
       roundDurationMs: this.durationMs,
+      mode: this.mode,
       players,
       bombs: this.bombs.map((bomb) => ({
         id: bomb.id,
@@ -859,6 +962,7 @@ export class Game {
       spawns: this.spawns,
       roundDurationMs: this.durationMs,
       startedAt: this.startedAt,
+      mode: this.mode,
       state: this.getState(now),
     };
   }

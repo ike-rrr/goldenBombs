@@ -25,6 +25,10 @@ export class GameUI {
 
     this.nameInput = element('player-name');
     this.codeInput = element('room-code');
+    this.modeSelect = element('mode-select');
+    this.lobbyModePill = element('lobby-mode-pill');
+    this.myStatLabel = element('my-stat-label');
+    this.selectedMode = 'coin-rush';
     this.menuError = element('menu-error');
     this.createButton = element('btn-create');
     this.joinButton = element('btn-join');
@@ -72,11 +76,31 @@ export class GameUI {
 
     this.nameInput.value = localStorage.getItem(NAME_STORAGE_KEY) ?? '';
     this.bind();
+    this.bindModeSelect();
     this.startLobbyTicker();
   }
 
   setHandlers(handlers) {
     this.handlers = { ...this.handlers, ...handlers };
+  }
+
+  bindModeSelect() {
+    this.modeSelect?.querySelectorAll('[data-mode]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const mode = button.dataset.mode === 'ffa' ? 'ffa' : 'coin-rush';
+        this.selectedMode = mode;
+        this.syncModeCards();
+        if (this.currentRoom && this.myId && this.currentRoom.hostId === this.myId && this.handlers.onMode) {
+          this.handlers.onMode(mode);
+        }
+      });
+    });
+  }
+
+  syncModeCards() {
+    this.modeSelect?.querySelectorAll('[data-mode]').forEach((button) => {
+      button.classList.toggle('selected', button.dataset.mode === this.selectedMode);
+    });
   }
 
   bind() {
@@ -142,7 +166,7 @@ export class GameUI {
     this.clearMenuError();
     const name = this.getPlayerName();
     this.setBusy(true);
-    this.handlers.onCreate?.(name);
+    this.handlers.onCreate?.(name, this.selectedMode);
   }
 
   joinRoom() {
@@ -203,6 +227,12 @@ export class GameUI {
 
     this.roomCodeDisplay.textContent = room.code;
     this.playerCount.textContent = `${room.players.length} / ${room.maxPlayers}`;
+    this.selectedMode = room.mode || 'coin-rush';
+    this.syncModeCards();
+    if (this.lobbyModePill) {
+      this.lobbyModePill.textContent = this.selectedMode === 'ffa' ? 'MODE: ALL VS ALL (3 LIVES)' : 'MODE: COIN RUSH';
+      this.lobbyModePill.className = `mode-pill mode-${this.selectedMode}`;
+    }
 
     this.lobbyDeadline = performance.now() + room.countdownMs;
     this.lobbyTotalMs = Math.max(30_000, room.countdownMs);
@@ -309,11 +339,14 @@ export class GameUI {
     }, 1_400);
   }
 
-  showGame(players, myId) {
+  showGame(players, myId, mode = 'coin-rush') {
     this.myId = myId;
+    this.mode = mode;
     this.showScreen('game');
     this.renderScoreboard(players, myId);
     this.damageFlash.classList.remove('flash');
+    if (this.myStatLabel) this.myStatLabel.textContent = mode === 'ffa' ? 'MY LIVES' : 'MY COINS';
+    if (this.activeEffects) this.activeEffects.classList.toggle('hidden', mode === 'ffa');
   }
 
   renderScoreboard(players, myId) {
@@ -342,7 +375,7 @@ export class GameUI {
 
       const score = document.createElement('strong');
       score.className = 'score-value';
-      score.textContent = `${player.coins}`;
+      score.textContent = this.mode === 'ffa' ? `♥${player.lives ?? 3}` : `${player.coins}`;
 
       chip.append(avatar, name, effects, score);
       this.scoreboard.append(chip);
@@ -352,13 +385,15 @@ export class GameUI {
 
   updateHud(state) {
     const me = state.players.find((player) => player.id === this.myId);
-    if (me) this.myCoins.textContent = String(me.coins);
+    const isFfa = (state.mode || this.mode) === 'ffa';
+    if (me) this.myCoins.textContent = String(isFfa ? (me.lives ?? 0) : me.coins);
 
     this.roundTimer.textContent = formatTime(state.timeLeftMs);
     this.roundTimer.classList.toggle('urgent', state.timeLeftMs <= 10_000);
     this.updateActiveEffects(me);
 
     const topCoins = Math.max(...state.players.map((player) => player.coins), 0);
+    const topLives = Math.max(...state.players.map((player) => player.lives ?? 0), 0);
 
     for (const player of state.players) {
       let entry = this.scoreElements.get(player.id);
@@ -366,9 +401,9 @@ export class GameUI {
         this.renderScoreboard(state.players, this.myId);
         return;
       }
-      if (entry.score.textContent !== String(player.coins)) {
-        entry.score.textContent = String(player.coins);
-      }
+      const value = isFfa ? `♥${player.lives ?? 0}` : String(player.coins);
+      if (entry.score.textContent !== value) entry.score.textContent = value;
+      entry.chip.classList.toggle('eliminated', isFfa && player.alive === false);
 
       const rangeLevel = player.rangeLevel ?? 0;
       const speedLevel = player.speedLevel ?? 0;
@@ -376,7 +411,10 @@ export class GameUI {
       entry.speedBadge.hidden = speedLevel === 0;
       if (rangeLevel > 0) entry.rangeBadge.textContent = `R${rangeLevel}`;
       if (speedLevel > 0) entry.speedBadge.textContent = `S${speedLevel}`;
-      entry.chip.classList.toggle('leader', topCoins > 0 && player.coins === topCoins);
+      const leader = isFfa
+        ? (player.alive !== false && (player.lives ?? 0) === topLives && topLives > 0)
+        : (topCoins > 0 && player.coins === topCoins);
+      entry.chip.classList.toggle('leader', leader);
     }
 
     for (const [id, entry] of this.scoreElements.entries()) {

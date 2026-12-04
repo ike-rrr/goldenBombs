@@ -467,3 +467,44 @@ cada uno.
       monedas ni bombear, y que ambas acciones se permiten justo al expirar.
       `npm test` pasa 35/35 y `npm run build` compila correctamente.
     - Actualicé `README.md` y `changes.txt` con la nueva regla y su verificación.
+
+
+15. PROMPT: "podrias anadir un selector de modo que sea el modo normal o el modo
+    todos contra todos, donde tengamos cada uno 3 vidas y las bombas quiten 1,
+    este modo no tendra ni monedas ni powerups ni nada, solo bloques rompibles e
+    irrompibles, tambien podrias hacer que el mapa no sea un grid de bloques
+    negros, un borde que si es de bloques irrompibles pero los de dentro del
+    mapa sean random, haciendo un check que vigile que no puedas tener spawn
+    bloqueado y demas, tambien anade la funcionalidad de empujar bombas al
+    moverte hacia ellas, es decir si la tengo a la derecha y yo me muevo a la
+    derecha, muevo la bomba, siempre y cuando no haya bloque o personaje al
+    lado, tambien mejora la interfaz para que sea mas facil de leer"
+
+    QUE HICE:
+    - Anadi modos de juego (coin-rush y ffa) en server/src/constants.js
+      (GAME_MODES, DEFAULT_MODE, FFA_LIVES = 3). La sala guarda mode, el lobby
+      lo expone y el host puede cambiarlo con lobby:mode.
+    - El servidor (rooms.js / index.js) acepta el modo al crear la sala y lo
+      pasa a Game. El payload de inicio/lobby/estado incluye mode.
+    - En game.js, el modo FFA asigna 3 vidas, marca alive, desactiva
+      monedas/gemas/power-ups y sus respawns. Un impacto de bomba resta 1 vida;
+      al llegar a 0 el jugador queda eliminado (alive:false) y se emite
+      player-eliminated. La ronda termina cuando queda 1 vivo (o por tiempo) y
+      el ranking se calcula por vivo/vidas.
+    - generateMap() ahora usa borde indestructible y un interior aleatorio
+      (suelo, ladrillos rompibles y algunas piedras indestructibles), sin la
+      rejilla fija de pilares. Se mantienen zonas de spawn despejadas, escapes y
+      pasillos de conexion; validateSpawnTiles()/comprobaciones de componente
+      siguen garantizando spawns no bloqueados.
+    - Empuje de bombas: si el jugador se mueve hacia una bomba y la casilla
+      siguiente en esa direccion esta libre (sin pared, sin bomba, sin otro
+      jugador vivo), la bomba se desplaza una casilla y el jugador ocupa su
+      posicion. Si no hay espacio, el movimiento se rechaza.
+    - UI: selector de modo en el menu, indicador de modo en lobby, HUD adaptado
+      (monedas o vidas/corazones), banner/resultados segun modo, jugadores
+      eliminados atenuados en marcador, y estilos mas legibles (tamanos,
+      contraste, tarjetas de modo).
+    - Pruebas anadidas: vidas/eliminacion/fin de ronda en FFA, ausencia de
+      spawns de items en FFA y empuje de bomba (incluido bloqueo por muro). Se
+      actualizaron pruebas de generacion de mapa al nuevo interior aleatorio.
+      Verificacion: npm test 38/38 y npm run build correcto.

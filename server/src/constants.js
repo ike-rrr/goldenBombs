@@ -162,3 +162,9 @@ export const DIRECTIONS = Object.freeze({
   left: { dx: -1, dy: 0 },
   right: { dx: 1, dy: 0 },
 });
+export const GAME_MODES = Object.freeze({
+  COIN_RUSH: 'coin-rush',
+  FFA: 'ffa',
+});
+export const DEFAULT_MODE = GAME_MODES.COIN_RUSH;
+export const FFA_LIVES = 3;
