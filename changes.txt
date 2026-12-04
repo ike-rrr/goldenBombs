@@ -586,3 +586,14 @@ cada uno.
       mejillas/pestanas, orejas/hojas, cola, cuernos y cejas enfadadas, aplicados
       al dibujar los sprites en pixelArt.js.
     - Verificacion: npm run build correcto.
+
+
+21. PROMPT: "crea mas variedad de caras, los cuernos, antenas, colas y demas no
+    funcionan, si no simplemente cambia los ojos y bocas y ya"
+
+    QUE HICE:
+    - Reemplace los accesorios (antena/cola/cuernos/etc.) por variedad de caras
+      en pixelArt.js: cada colorIndex tiene ojos/boca distintos (sonriente,
+      ojos grandes, dormido, enfadado, sorprendido, gui�o/sonrisa lateral),
+      tanto en vista frontal como lateral.
+    - Verificacion: npm run build correcto.

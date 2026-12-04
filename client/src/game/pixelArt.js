@@ -125,64 +125,67 @@ function paintMatrix(context, matrix, palette) {
 
 function paintPlayerExtras(context, colorIndex, direction) {
   const px = (x,y,c)=>fillPixels(context,x,y,1,1,c);
-  const isFront = direction === 'down';
-  const isSide = direction === 'side';
-  const isUp = direction === 'up';
+  const dark = '#0b1027';
+  const white = '#fff8df';
+  const pink = '#ff9bb5';
 
-  // 0 Cyan: antenna with glowing tip
-  if (colorIndex === 0) {
-    const x = 7;
-    px(x,0,'#10334a'); px(x,1,'#10334a');
-    px(x-1,0,'#7ee6ff'); px(x, -1 < 0 ? 0 : -1,'#7ee6ff');
-    // top pixel (within canvas y=0 already used) - draw tip at y=0 as bright
-    fillPixels(context,7,0,1,1,'#b9f4ff');
-    fillPixels(context,7,1,1,1,'#10334a');
-    fillPixels(context,7,2,1,1,'#10334a');
-  }
-
-  // 1 Magenta: rosy cheeks / cute lashes
-  if (colorIndex === 1) {
-    if (isFront) {
-      px(3,9,'#ff9bc9'); px(12,9,'#ff9bc9');
-      px(4,6,'#45102f'); px(11,6,'#45102f');
-    } else if (isSide) {
-      px(11,9,'#ff9bc9');
-      px(12,6,'#45102f');
+  if (direction === 'down') {
+    // 0: happy smile
+    if (colorIndex === 0) {
+      px(6,9,dark); px(7,9,dark); px(8,9,dark); px(9,9,dark);
+      px(5,8,pink); px(10,8,pink);
     }
-  }
-
-  // 2 Lime: leaf/ear tufts
-  if (colorIndex === 2) {
-    px(4,1,'#4f8f16'); px(3,2,'#7adb61'); px(4,2,'#4f8f16');
-    px(11,1,'#4f8f16'); px(12,2,'#7adb61'); px(11,2,'#4f8f16');
-  }
-
-  // 3 Orange: little tail
-  if (colorIndex === 3) {
-    if (isFront || isUp) {
-      px(13,11,'#b95811'); px(14,10,'#ffb86b'); px(14,9,'#b95811');
-    } else if (isSide) {
-      px(2,11,'#b95811'); px(1,10,'#ffb86b'); px(1,9,'#b95811');
+    // 1: big cute eyes
+    if (colorIndex === 1) {
+      px(4,6,white); px(5,6,white); px(10,6,white); px(11,6,white);
+      px(4,7,white); px(5,7,dark); px(10,7,white); px(11,7,dark);
+      px(5,8,pink); px(10,8,pink);
+      px(7,9,dark); px(8,9,dark);
     }
-  }
-
-  // 4 Purple: small horns
-  if (colorIndex === 4) {
-    px(4,2,'#e3ccff'); px(4,1,'#6334a8');
-    px(11,2,'#e3ccff'); px(11,1,'#6334a8');
-  }
-
-  // 5 Red: angry eyebrows / tough look
-  if (colorIndex === 5) {
-    if (isFront) {
-      px(4,6,'#4a0d16'); px(5,5,'#4a0d16');
-      px(11,6,'#4a0d16'); px(10,5,'#4a0d16');
-      px(8,9,'#ffd0d0'); // small tooth/smile highlight
-    } else if (isSide) {
-      px(10,5,'#4a0d16'); px(11,6,'#4a0d16');
-      px(12,9,'#ffd0d0');
+    // 2: sleepy eyes
+    if (colorIndex === 2) {
+      px(4,7,dark); px(5,7,dark); px(6,7,dark);
+      px(9,7,dark); px(10,7,dark); px(11,7,dark);
+      px(4,6,'#b8d86a'); px(5,6,'#b8d86a'); px(6,6,'#b8d86a');
+      px(9,6,'#b8d86a'); px(10,6,'#b8d86a'); px(11,6,'#b8d86a');
+      px(7,9,dark);
     }
+    // 3: angry brows
+    if (colorIndex === 3) {
+      px(4,5,dark); px(5,6,dark);
+      px(11,5,dark); px(10,6,dark);
+      px(6,9,dark); px(7,9,dark); px(8,9,dark); px(9,9,dark);
+      px(6,10,dark); px(9,10,dark);
+    }
+    // 4: surprised eyes
+    if (colorIndex === 4) {
+      px(4,6,white); px(5,6,white); px(6,6,white);
+      px(9,6,white); px(10,6,white); px(11,6,white);
+      px(5,7,white); px(10,7,white);
+      px(5,6,dark); px(10,6,dark);
+      px(7,9,dark); px(8,9,dark);
+      px(7,10,dark); px(8,10,dark);
+    }
+    // 5: wink + smirk
+    if (colorIndex === 5) {
+      px(4,7,dark); px(5,7,dark); px(6,7,dark);
+      px(6,9,dark); px(7,9,dark); px(8,9,dark); px(9,8,dark);
+    }
+  } else if (direction === 'side') {
+    // 0: happy
+    if (colorIndex === 0) { px(11,9,dark); px(12,9,dark); px(12,8,pink); }
+    // 1: cute big eye
+    if (colorIndex === 1) { px(10,6,white); px(11,6,white); px(11,7,white); px(10,7,dark); px(12,8,pink); px(11,9,dark); }
+    // 2: sleepy
+    if (colorIndex === 2) { px(9,7,dark); px(10,7,dark); px(11,7,dark); px(12,7,dark); px(11,9,dark); }
+    // 3: angry
+    if (colorIndex === 3) { px(10,5,dark); px(11,6,dark); px(11,9,dark); px(12,9,dark); px(12,10,dark); }
+    // 4: surprised
+    if (colorIndex === 4) { px(10,6,white); px(11,6,dark); px(10,7,white); px(11,9,dark); px(11,10,dark); }
+    // 5: smirk
+    if (colorIndex === 5) { px(9,7,dark); px(10,7,dark); px(11,7,dark); px(11,9,dark); px(12,8,dark); }
   }
+  // up: no face visible, leave as-is
 }
 
 function paintPlayerFrame(context, matrix, palette, colorIndex = 0, direction = 'down') {
