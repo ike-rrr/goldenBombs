@@ -123,7 +123,69 @@ function paintMatrix(context, matrix, palette) {
   });
 }
 
-function paintPlayerFrame(context, matrix, palette) {
+function paintPlayerExtras(context, colorIndex, direction) {
+  const px = (x,y,c)=>fillPixels(context,x,y,1,1,c);
+  const isFront = direction === 'down';
+  const isSide = direction === 'side';
+  const isUp = direction === 'up';
+
+  // 0 Cyan: antenna with glowing tip
+  if (colorIndex === 0) {
+    const x = 7;
+    px(x,0,'#10334a'); px(x,1,'#10334a');
+    px(x-1,0,'#7ee6ff'); px(x, -1 < 0 ? 0 : -1,'#7ee6ff');
+    // top pixel (within canvas y=0 already used) - draw tip at y=0 as bright
+    fillPixels(context,7,0,1,1,'#b9f4ff');
+    fillPixels(context,7,1,1,1,'#10334a');
+    fillPixels(context,7,2,1,1,'#10334a');
+  }
+
+  // 1 Magenta: rosy cheeks / cute lashes
+  if (colorIndex === 1) {
+    if (isFront) {
+      px(3,9,'#ff9bc9'); px(12,9,'#ff9bc9');
+      px(4,6,'#45102f'); px(11,6,'#45102f');
+    } else if (isSide) {
+      px(11,9,'#ff9bc9');
+      px(12,6,'#45102f');
+    }
+  }
+
+  // 2 Lime: leaf/ear tufts
+  if (colorIndex === 2) {
+    px(4,1,'#4f8f16'); px(3,2,'#7adb61'); px(4,2,'#4f8f16');
+    px(11,1,'#4f8f16'); px(12,2,'#7adb61'); px(11,2,'#4f8f16');
+  }
+
+  // 3 Orange: little tail
+  if (colorIndex === 3) {
+    if (isFront || isUp) {
+      px(13,11,'#b95811'); px(14,10,'#ffb86b'); px(14,9,'#b95811');
+    } else if (isSide) {
+      px(2,11,'#b95811'); px(1,10,'#ffb86b'); px(1,9,'#b95811');
+    }
+  }
+
+  // 4 Purple: small horns
+  if (colorIndex === 4) {
+    px(4,2,'#e3ccff'); px(4,1,'#6334a8');
+    px(11,2,'#e3ccff'); px(11,1,'#6334a8');
+  }
+
+  // 5 Red: angry eyebrows / tough look
+  if (colorIndex === 5) {
+    if (isFront) {
+      px(4,6,'#4a0d16'); px(5,5,'#4a0d16');
+      px(11,6,'#4a0d16'); px(10,5,'#4a0d16');
+      px(8,9,'#ffd0d0'); // small tooth/smile highlight
+    } else if (isSide) {
+      px(10,5,'#4a0d16'); px(11,6,'#4a0d16');
+      px(12,9,'#ffd0d0');
+    }
+  }
+}
+
+function paintPlayerFrame(context, matrix, palette, colorIndex = 0, direction = 'down') {
   paintMatrix(context, matrix, {
     O: palette.dark,
     B: palette.body,
@@ -132,6 +194,7 @@ function paintPlayerFrame(context, matrix, palette) {
     W: '#fff8df',
     K: '#0b1027',
   });
+  paintPlayerExtras(context, colorIndex, direction);
 }
 
 function paintGrass(context, variant) {
@@ -411,10 +474,12 @@ function paintFlame(context, levels) {
 }
 
 function paintYouArrow(context) {
+  // High-contrast arrow so "you" is obvious on any tile/player.
   paintMatrix(context, YOU_ARROW, {
-    G: '#ffd447',
+    G: '#39ff7a',
   });
-  fillPixels(context, 3, 0, 2, 1, '#fff3b0');
+  fillPixels(context, 3, 0, 2, 1, '#d7ffe7');
+  fillPixels(context, 0, 3, 8, 1, '#0b3d1f');
 }
 
 function paintSpark(context, gold = false) {
@@ -522,7 +587,7 @@ export function buildTextures(scene) {
           `player-${colorIndex}-${direction}-${frame}`,
           16,
           16,
-          (context) => paintPlayerFrame(context, frameMatrix, palette),
+          (context) => paintPlayerFrame(context, frameMatrix, palette, colorIndex, direction),
         );
       });
     }

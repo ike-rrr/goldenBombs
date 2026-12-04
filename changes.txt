@@ -572,3 +572,17 @@ cada uno.
     - El estado de bombas incluye fuseMs para que el cliente pueda tintar bien
       bombas con mechas distintas.
     - Verificacion: npm test 38/38 y npm run build correcto.
+
+
+20. PROMPT: "cambia el color de la flechita para distinguir el personaje a un
+    color que se vea mucho mas facilmente, tambien anade un poco de personalidad
+    a los personajes, con diferentes caras, antenas, colas, etc..."
+
+    QUE HICE:
+    - Cambie la flecha "YOU" a verde brillante de alto contraste (con base
+      oscura) y deje de tintarla con el color del jugador; tambien aumenta su
+      escala y tiene un pequeno rebote para que se vea mejor.
+    - Anadi detalles de personalidad por personaje (segun colorIndex): antena,
+      mejillas/pestanas, orejas/hojas, cola, cuernos y cejas enfadadas, aplicados
+      al dibujar los sprites en pixelArt.js.
+    - Verificacion: npm run build correcto.

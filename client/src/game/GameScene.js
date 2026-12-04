@@ -409,8 +409,7 @@ export class GameScene extends Phaser.Scene {
         resolution: 2,
       })
       .setOrigin(0.5, 1);
-    const indicator = this.add.image(0, -60, 'you-arrow').setScale(2);
-    indicator.setTint(Phaser.Display.Color.HexStringToColor(palette.light).color);
+    const indicator = this.add.image(0, -60, 'you-arrow').setScale(2.4);
 
     container.add([shadow, rangeAura, speedAura, sprite, status, label, indicator]);
     this.layers.players.add(container);
@@ -787,6 +786,9 @@ export class GameScene extends Phaser.Scene {
       }
       if (player.speedAura.visible) {
         player.speedAura.setAlpha(0.48 + Math.sin(this.time.now / 110) * 0.18);
+      }
+      if (player.indicator.visible) {
+        player.indicator.y = -60 + Math.sin(this.time.now / 120) * 2;
       }
     }
 
