@@ -135,12 +135,16 @@ function paintPlayerExtras(context, colorIndex, direction) {
       px(6,9,dark); px(7,9,dark); px(8,9,dark); px(9,9,dark);
       px(5,8,pink); px(10,8,pink);
     }
-    // 1: big cute eyes
+    // 1 (magenta): lashes + cat smile
     if (colorIndex === 1) {
-      px(4,6,white); px(5,6,white); px(10,6,white); px(11,6,white);
-      px(4,7,white); px(5,7,dark); px(10,7,white); px(11,7,dark);
-      px(5,8,pink); px(10,8,pink);
-      px(7,9,dark); px(8,9,dark);
+      // lashes
+      px(3,5,dark); px(4,6,dark); px(6,6,dark);
+      px(9,6,dark); px(11,6,dark); px(12,5,dark);
+      // eyes
+      px(5,7,dark); px(10,7,dark);
+      // cat mouth
+      px(6,9,dark); px(7,10,dark); px(8,10,dark); px(9,9,dark);
+      px(7,9,pink); px(8,9,pink);
     }
     // 2: sleepy eyes
     if (colorIndex === 2) {
@@ -174,8 +178,8 @@ function paintPlayerExtras(context, colorIndex, direction) {
   } else if (direction === 'side') {
     // 0: happy
     if (colorIndex === 0) { px(11,9,dark); px(12,9,dark); px(12,8,pink); }
-    // 1: cute big eye
-    if (colorIndex === 1) { px(10,6,white); px(11,6,white); px(11,7,white); px(10,7,dark); px(12,8,pink); px(11,9,dark); }
+    // 1 (magenta): lash + cat smile
+    if (colorIndex === 1) { px(10,5,dark); px(12,6,dark); px(11,7,dark); px(11,9,dark); px(12,9,pink); px(12,10,dark); }
     // 2: sleepy
     if (colorIndex === 2) { px(9,7,dark); px(10,7,dark); px(11,7,dark); px(12,7,dark); px(11,9,dark); }
     // 3: angry

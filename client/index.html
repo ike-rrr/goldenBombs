@@ -160,47 +160,51 @@
 
         <section id="screen-game" class="screen hidden">
           <div class="game-shell">
-            <div class="hud">
-              <div class="hud-block hud-coins">
-                <span class="hud-coin-icon" aria-hidden="true"></span>
-                <div>
-                  <span class="hud-label" id="my-stat-label">MY COINS</span>
-                  <strong id="my-coins">0</strong>
+            <div class="game-layout">
+              <aside class="hud side-hud">
+                <div class="hud-block hud-coins">
+                  <span class="hud-coin-icon" aria-hidden="true"></span>
+                  <div>
+                    <span class="hud-label" id="my-stat-label">MY COINS</span>
+                    <strong id="my-coins">0</strong>
+                  </div>
+                </div>
+
+                <div id="round-timer" class="round-timer">0:60</div>
+
+                <div id="active-effects" class="active-effects" aria-label="Active power-ups">
+                  <span class="effect-chip effect-empty">NO BOOSTS</span>
+                </div>
+
+                <div id="scoreboard" class="scoreboard" aria-label="Scores"></div>
+              </aside>
+
+              <div class="game-main">
+                <div id="canvas-wrap">
+                  <div id="game-canvas"></div>
+                  <div id="round-banner" class="round-banner hidden">
+                    <span id="round-banner-title">COIN RUSH</span>
+                    <small id="round-banner-sub">45 SECONDS</small>
+                    <span class="round-banner-controls">WASD / ARROWS MOVE &middot; SPACE / E BOMB</span>
+                  </div>
+                  <div id="damage-flash" aria-hidden="true"></div>
+                </div>
+
+                <div class="controls-hint">
+                  <span><kbd>WASD</kbd> / <kbd>ARROWS</kbd> MOVE</span>
+                  <span><kbd>SPACE</kbd> / <kbd>E</kbd> BOMB</span>
+                </div>
+
+                <div id="touch-controls" class="touch-controls" aria-label="Touch controls">
+                  <div class="touch-dpad">
+                    <button class="touch-btn touch-up" data-dir="up" type="button">&#9650;</button>
+                    <button class="touch-btn touch-left" data-dir="left" type="button">&#9664;</button>
+                    <button class="touch-btn touch-down" data-dir="down" type="button">&#9660;</button>
+                    <button class="touch-btn touch-right" data-dir="right" type="button">&#9654;</button>
+                  </div>
+                  <button id="touch-bomb" class="touch-btn touch-bomb" type="button">BOMB</button>
                 </div>
               </div>
-
-              <div id="round-timer" class="round-timer">0:60</div>
-
-              <div id="active-effects" class="active-effects" aria-label="Active power-ups">
-                <span class="effect-chip effect-empty">NO BOOSTS</span>
-              </div>
-
-              <div id="scoreboard" class="scoreboard" aria-label="Scores"></div>
-            </div>
-
-            <div id="canvas-wrap">
-              <div id="game-canvas"></div>
-              <div id="round-banner" class="round-banner hidden">
-                <span id="round-banner-title">COIN RUSH</span>
-                <small id="round-banner-sub">45 SECONDS</small>
-                <span class="round-banner-controls">WASD / ARROWS MOVE &middot; SPACE / E BOMB</span>
-              </div>
-              <div id="damage-flash" aria-hidden="true"></div>
-            </div>
-
-            <div class="controls-hint">
-              <span><kbd>WASD</kbd> / <kbd>ARROWS</kbd> MOVE</span>
-              <span><kbd>SPACE</kbd> / <kbd>E</kbd> BOMB</span>
-            </div>
-
-            <div id="touch-controls" class="touch-controls" aria-label="Touch controls">
-              <div class="touch-dpad">
-                <button class="touch-btn touch-up" data-dir="up" type="button">▲</button>
-                <button class="touch-btn touch-left" data-dir="left" type="button">◀</button>
-                <button class="touch-btn touch-down" data-dir="down" type="button">▼</button>
-                <button class="touch-btn touch-right" data-dir="right" type="button">▶</button>
-              </div>
-              <button id="touch-bomb" class="touch-btn touch-bomb" type="button">BOMB</button>
             </div>
           </div>
         </section>

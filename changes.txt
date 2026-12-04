@@ -612,3 +612,15 @@ cada uno.
       hay varias en la misma casilla se muestra una sola moneda y una etiqueta
       con el numero total de esa casilla.
     - Verificacion: npm run build correcto.
+
+
+23. PROMPT: "pon la interfaz en vez de arriba, en un lateral del mapa y cambia
+    la cara del rosa, se parece demasiado a la del azul"
+
+    QUE HICE:
+    - Movi la interfaz de partida a un lateral del mapa (layout con panel
+      lateral HUD + area de juego) en client/index.html y client/src/style.css,
+      con ajuste responsive para pantallas pequenas.
+    - Cambie la cara del personaje magenta/rosa para diferenciarla del azul:
+      pestanas y boca de gato (frontal/lateral) en client/src/game/pixelArt.js.
+    - Verificacion: npm run build correcto.

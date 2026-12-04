@@ -1528,3 +1528,52 @@ kbd {
 .btn { font-size: 13px; letter-spacing: 0.03em; }
 .controls-guide-item, .controls-hint span { font-size: 10px; }
 @media (max-width: 700px) { .mode-select { grid-template-columns: 1fr; } }
+
+
+/* --- Side HUD layout --- */
+.game-shell { width: min(1180px, 100%); }
+.game-layout {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  justify-content: center;
+}
+.side-hud {
+  width: 220px;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(15, 23, 48, 0.78);
+  border: 2px solid #3a4a7a;
+  box-shadow: 0 6px 0 rgba(0,0,0,0.2);
+}
+.side-hud .hud-coins,
+.side-hud .round-timer,
+.side-hud .active-effects,
+.side-hud .scoreboard {
+  width: 100%;
+}
+.side-hud .round-timer { text-align: center; }
+.side-hud .scoreboard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.side-hud .score-chip { width: 100%; justify-content: space-between; }
+.game-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.game-main #canvas-wrap { width: 100%; }
+
+@media (max-width: 980px) {
+  .game-layout { flex-direction: column; align-items: stretch; }
+  .side-hud { width: 100%; min-width: 0; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .side-hud .scoreboard { flex-direction: row; flex-wrap: wrap; }
+  .side-hud .score-chip { width: auto; }
+}
