@@ -528,3 +528,15 @@ cada uno.
       tintan progresivamente mas rojas segun el tiempo de mecha restante
       (fuseLeftMs / BOMB_FUSE_MS), con parpadeo final mantenido.
     - Verificacion: npm test 38/38 y npm run build correcto.
+
+
+17. PROMPT: "vale, en el modo deathmatch podrias hacer que los corazones sean
+    simplemente puntoss rojos, y en el modo deathmatch podrias cambiar el icono
+    de la moneda para por otro que represente mejor la moneda"
+
+    QUE HICE:
+    - En GameScene.js (indicador sobre jugador) cambie los corazones del modo
+      FFA por puntos rojos simples (? por vida).
+    - Cambie el icono de monedas sobre el jugador en modo normal a un punto
+      dorado (?) para que represente mejor una moneda.
+    - Verificacion: npm run build correcto.

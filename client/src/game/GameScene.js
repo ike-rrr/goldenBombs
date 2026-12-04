@@ -367,15 +367,15 @@ export class GameScene extends Phaser.Scene {
     if (!player.status) return;
     if (this.mode === 'ffa') {
       const lives = Math.max(0, state.lives ?? 0);
-      player.status.setText('?'.repeat(lives) || '?');
-      player.status.setColor(lives <= 1 ? '#ff8a8a' : '#ff6b9d');
+      player.status.setText(lives > 0 ? '\u25CF '.repeat(lives).trim() : 'X');
+      player.status.setColor(lives <= 1 ? '#ff6b6b' : '#ff4d4d');
       player.status.setVisible(true);
     } else {
-      const parts = [`�${state.coins ?? 0}`];
+      const parts = [`\u25CF ${state.coins ?? 0}`];
       if ((state.rangeLevel ?? 0) > 0) parts.push(`R${state.rangeLevel}`);
       if ((state.speedLevel ?? 0) > 0) parts.push(`S${state.speedLevel}`);
-      player.status.setText(parts.join(' '));
-      player.status.setColor('#ffe17a');
+      player.status.setText(parts.join('  '));
+      player.status.setColor('#ffd447');
       player.status.setVisible(true);
     }
   }
