@@ -5,6 +5,7 @@ import { playerColor } from './palette.js';
 const TILE_SIZE = 48;
 const WALK_FRAME_MS = 120;
 const MOVE_SEND_MS = 105;
+const BOMB_FUSE_MS = 2200;
 
 const POWERUP_LABELS = {
   range: { text: 'RANGE UP', color: '#ff5c6b', texture: 'powerup-range' },
@@ -348,6 +349,8 @@ export class GameScene extends Phaser.Scene {
         player.label.setText(state.name);
       }
 
+      this.updatePlayerStatus(player, state);
+
       player.indicator.setVisible(state.id === this.localPlayerId && player.alive);
       player.container.setAlpha(player.alive ? 1 : 0.28);
       player.container.setDepth(player.alive ? 20 : 6);
@@ -360,6 +363,23 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  updatePlayerStatus(player, state) {
+    if (!player.status) return;
+    if (this.mode === 'ffa') {
+      const lives = Math.max(0, state.lives ?? 0);
+      player.status.setText('?'.repeat(lives) || '?');
+      player.status.setColor(lives <= 1 ? '#ff8a8a' : '#ff6b9d');
+      player.status.setVisible(true);
+    } else {
+      const parts = [`�${state.coins ?? 0}`];
+      if ((state.rangeLevel ?? 0) > 0) parts.push(`R${state.rangeLevel}`);
+      if ((state.speedLevel ?? 0) > 0) parts.push(`S${state.speedLevel}`);
+      player.status.setText(parts.join(' '));
+      player.status.setColor('#ffe17a');
+      player.status.setVisible(true);
+    }
+  }
+
   createPlayer(state, center) {
     const palette = playerColor(state.colorIndex);
     const container = this.add.container(center.x, center.y);
@@ -369,6 +389,16 @@ export class GameScene extends Phaser.Scene {
     rangeAura.setVisible(false);
     speedAura.setVisible(false);
     const sprite = this.add.image(0, 0, `player-${state.colorIndex}-down-0`).setScale(3);
+    const status = this.add
+      .text(0, -43, '', {
+        fontFamily: 'Silkscreen, monospace',
+        fontSize: '8px',
+        color: '#ffe17a',
+        stroke: '#10172d',
+        strokeThickness: 3,
+        resolution: 2,
+      })
+      .setOrigin(0.5, 1);
     const label = this.add
       .text(0, -27, state.name, {
         fontFamily: 'Silkscreen, monospace',
@@ -379,16 +409,17 @@ export class GameScene extends Phaser.Scene {
         resolution: 2,
       })
       .setOrigin(0.5, 1);
-    const indicator = this.add.image(0, -45, 'you-arrow').setScale(2);
+    const indicator = this.add.image(0, -60, 'you-arrow').setScale(2);
     indicator.setTint(Phaser.Display.Color.HexStringToColor(palette.light).color);
 
-    container.add([shadow, rangeAura, speedAura, sprite, label, indicator]);
+    container.add([shadow, rangeAura, speedAura, sprite, status, label, indicator]);
     this.layers.players.add(container);
 
     return {
       container,
       sprite,
       label,
+      status,
       indicator,
       rangeAura,
       speedAura,
@@ -400,6 +431,8 @@ export class GameScene extends Phaser.Scene {
       invulnerable: state.invulnerable,
       colorIndex: state.colorIndex,
       coins: state.coins,
+      lives: state.lives ?? 0,
+      alive: state.alive !== false,
       rangeLevel: state.rangeLevel ?? 0,
       speedLevel: state.speedLevel ?? 0,
     };
@@ -415,24 +448,49 @@ export class GameScene extends Phaser.Scene {
 
       if (!entry) {
         const sprite = this.add.image(center.x, center.y, 'bomb-0').setScale(0);
+        const rangeLabel = this.add
+          .text(center.x, center.y - 1, String(bomb.range ?? 2), {
+            fontFamily: 'Silkscreen, monospace',
+            fontSize: '10px',
+            color: '#fff8df',
+            stroke: '#1a1020',
+            strokeThickness: 4,
+            resolution: 2,
+          })
+          .setOrigin(0.5);
         this.layers.bombs.add(sprite);
+        this.layers.bombs.add(rangeLabel);
         this.tweens.add({
           targets: sprite,
           scale: 3,
           duration: 190,
           ease: 'Back.Out',
         });
-        entry = { sprite, fuseLeftMs: bomb.fuseLeftMs };
+        entry = { sprite, rangeLabel, fuseLeftMs: bomb.fuseLeftMs, range: bomb.range ?? 2 };
         this.bombSprites.set(bomb.id, entry);
       }
 
       entry.fuseLeftMs = bomb.fuseLeftMs;
+      entry.range = bomb.range ?? entry.range ?? 2;
       entry.sprite.setPosition(center.x, center.y);
+      entry.rangeLabel.setPosition(center.x, center.y - 1);
+      entry.rangeLabel.setText(String(entry.range));
+
+      const ratio = Phaser.Math.Clamp((entry.fuseLeftMs ?? BOMB_FUSE_MS) / BOMB_FUSE_MS, 0, 1);
+      const tint = Phaser.Display.Color.Interpolate.ColorWithColor(
+        { r: 255, g: 70, b: 70 },
+        { r: 255, g: 255, b: 255 },
+        100,
+        Math.round(ratio * 100),
+      );
+      entry.sprite.setTint(Phaser.Display.Color.GetColor(tint.r, tint.g, tint.b));
+      entry.rangeLabel.setColor(ratio < 0.35 ? '#ffd0d0' : '#fff8df');
     }
 
     for (const [id, entry] of this.bombSprites.entries()) {
       if (seen.has(id)) continue;
       entry.sprite.destroy();
+      entry.rangeLabel?.destroy();
       this.bombSprites.delete(id);
     }
   }

@@ -508,3 +508,23 @@ cada uno.
       spawns de items en FFA y empuje de bomba (incluido bloqueo por muro). Se
       actualizaron pruebas de generacion de mapa al nuevo interior aleatorio.
       Verificacion: npm test 38/38 y npm run build correcto.
+
+
+16. PROMPT: "en el modo deathmatch podrias hacer que los corazones aparezcan
+    encima del jugador? tambien haz que en el modo normal aparezcan las monedas
+    y los stacks de power up que tiene el jugador encima, en las bombas anade el
+    radio como numero y que se vaya haciendo mas roja cuanto mas cerca de
+    explotar este"
+
+    QUE HICE:
+    - En client/src/game/GameScene.js anadi un texto de estado sobre cada
+      jugador (encima del nombre). En FFA muestra corazones segun las vidas
+      restantes (rojo, y mas intenso con 1 vida); en modo normal muestra las
+      monedas y los stacks activos de power-up (R# rango, S# velocidad).
+    - El estado se actualiza en cada sync con los campos del servidor
+      (lives/alive/coins/rangeLevel/speedLevel) y se oculta/aten�a junto al
+      jugador eliminado.
+    - Las bombas ahora muestran su radio como numero encima del sprite y se
+      tintan progresivamente mas rojas segun el tiempo de mecha restante
+      (fuseLeftMs / BOMB_FUSE_MS), con parpadeo final mantenido.
+    - Verificacion: npm test 38/38 y npm run build correcto.
