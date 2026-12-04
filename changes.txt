@@ -597,3 +597,18 @@ cada uno.
       ojos grandes, dormido, enfadado, sorprendido, gui�o/sonrisa lateral),
       tanto en vista frontal como lateral.
     - Verificacion: npm run build correcto.
+
+
+22. PROMPT: "vale, haz que cada color tenga su propia cara, no que sea random,
+    asegurate que todas las caras sean diferentes, no hacen falta antenas, colas
+    ni nada, tambien comprueba que si hay mas de una moneda en la misma casilla
+    en vez de sobreponerse la textura, aparezca solo una moneda con el numero de
+    monedas en la casilla"
+
+    QUE HICE:
+    - Confirmado/ajustado en pixelArt.js: cada colorIndex (cada color de
+      jugador) tiene su propia cara fija y distinta (ojos/boca), sin accesorios.
+    - En GameScene.js las monedas se agrupan por casilla/tipo al renderizar: si
+      hay varias en la misma casilla se muestra una sola moneda y una etiqueta
+      con el numero total de esa casilla.
+    - Verificacion: npm run build correcto.

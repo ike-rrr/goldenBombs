@@ -542,47 +542,70 @@ export class GameScene extends Phaser.Scene {
   }
 
   syncCoins(coins) {
-    const seen = new Set();
-
+    const groups = new Map();
     for (const coin of coins) {
-      seen.add(coin.id);
-      let entry = this.coinSprites.get(coin.id);
-      const center = this.tileCenter(coin.x, coin.y);
       const kind = coin.kind === 'gem' ? 'gem' : 'coin';
+      const key = `${coin.x},${coin.y},${kind}`;
+      const group = groups.get(key) || { x: coin.x, y: coin.y, kind, count: 0 };
+      group.count += 1;
+      groups.set(key, group);
+    }
+
+    const seen = new Set();
+    for (const [key, group] of groups.entries()) {
+      seen.add(key);
+      let entry = this.coinSprites.get(key);
+      const center = this.tileCenter(group.x, group.y);
 
       if (!entry) {
-        const sprite = this.add.image(center.x, center.y, `${kind}-0`).setScale(0);
+        const sprite = this.add.image(center.x, center.y, `${group.kind}-0`).setScale(0);
+        const countLabel = this.add.text(center.x + 10, center.y - 10, '', {
+          fontFamily: 'Silkscreen, monospace',
+          fontSize: '9px',
+          color: '#fff8df',
+          stroke: '#10172d',
+          strokeThickness: 3,
+          resolution: 2,
+        }).setOrigin(0.5).setDepth(9);
         this.layers.coins.add(sprite);
+        this.layers.coins.add(countLabel);
         this.tweens.add({
           targets: sprite,
-          scale: kind === 'gem' ? 3.2 : 3,
-          duration: kind === 'gem' ? 260 : coin.droppedBy ? 280 : 180,
-          ease: coin.droppedBy || kind === 'gem' ? 'Bounce.Out' : 'Back.Out',
+          scale: group.kind === 'gem' ? 3.2 : 3,
+          duration: group.kind === 'gem' ? 260 : 180,
+          ease: 'Back.Out',
         });
         entry = {
           sprite,
-          kind,
+          countLabel,
+          kind: group.kind,
           baseX: center.x,
           baseY: center.y,
-          phase: (coin.id % 17) * 0.4,
+          phase: ((group.x * 7 + group.y * 13) % 17) * 0.4,
+          count: group.count,
         };
-        this.coinSprites.set(coin.id, entry);
+        this.coinSprites.set(key, entry);
       }
 
-      if (entry.kind !== kind) {
-        entry.kind = kind;
-        entry.sprite.setTexture(`${kind}-0`);
+      if (entry.kind !== group.kind) {
+        entry.kind = group.kind;
+        entry.sprite.setTexture(`${group.kind}-0`);
       }
 
+      entry.count = group.count;
       entry.baseX = center.x;
       entry.baseY = center.y;
       entry.sprite.setPosition(center.x, center.y);
+      entry.countLabel.setPosition(center.x + 10, center.y - 10);
+      entry.countLabel.setText(group.count > 1 ? String(group.count) : '');
+      entry.countLabel.setVisible(group.count > 1);
     }
 
-    for (const [id, entry] of this.coinSprites.entries()) {
-      if (seen.has(id)) continue;
+    for (const [key, entry] of this.coinSprites.entries()) {
+      if (seen.has(key)) continue;
       entry.sprite.destroy();
-      this.coinSprites.delete(id);
+      entry.countLabel?.destroy();
+      this.coinSprites.delete(key);
     }
   }
 
@@ -821,14 +844,18 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    for (const [id, coin] of this.coinSprites.entries()) {
+    for (const coin of this.coinSprites.values()) {
       const isGem = coin.kind === 'gem';
       const frame = Math.floor(this.time.now / (isGem ? 110 : 150) + coin.phase) % 4;
       const key = `${isGem ? 'gem' : 'coin'}-${frame}`;
       if (coin.sprite.texture.key !== key) coin.sprite.setTexture(key);
       coin.sprite.x = coin.baseX;
       coin.sprite.y =
-        coin.baseY + Math.sin(this.time.now / (isGem ? 240 : 330) + id) * (isGem ? 3 : 2);
+        coin.baseY + Math.sin(this.time.now / (isGem ? 240 : 330) + coin.phase) * (isGem ? 3 : 2);
+      if (coin.countLabel) {
+        coin.countLabel.x = coin.baseX + 10;
+        coin.countLabel.y = coin.sprite.y - 10;
+      }
     }
 
     for (const [key, flame] of this.flameSprites.entries()) {
