@@ -555,3 +555,20 @@ cada uno.
     - El overlay se actualiza si la bomba se mueve (empuje) y se elimina al
       explotar/desaparecer la bomba.
     - Verificacion: npm test 38/38 y npm run build correcto.
+
+
+19. PROMPT: "podrias aumentar un poco la cantidad de bloques negros que aparecen,
+    tambien haz que haya una posibilidad de que al romper un bloque con una
+    bomba aparezca otra bomba que explote"
+
+    QUE HICE:
+    - Aumente ligeramente la probabilidad de bloques indestructibles (negros)
+      en la generacion aleatoria del mapa (de 8% a 13% en interior), manteniendo
+      las zonas de spawn y pasillos de conexion seguros.
+    - Al romper un ladrillo con una explosion hay una probabilidad (12%) de que
+      aparezca una bomba trampa en esa casilla. La bomba trampa tiene mecha
+      corta (1400 ms), explota de forma normal y no consume el limite de bombas
+      del jugador.
+    - El estado de bombas incluye fuseMs para que el cliente pueda tintar bien
+      bombas con mechas distintas.
+    - Verificacion: npm test 38/38 y npm run build correcto.

@@ -39,6 +39,8 @@ import {
   SPEED_COOLDOWN_STEP_MS,
   SPEED_LEVEL_MAX,
   TILE,
+  TRAP_BOMB_CHANCE,
+  TRAP_BOMB_FUSE_MS,
 } from './constants.js';
 
 export function mulberry32(seed) {
@@ -183,8 +185,8 @@ export function generateMap(
           // Random interior: mostly floor, some breakable bricks, occasional
           // indestructible stones. No fixed pillar grid.
           const roll = rng();
-          if (roll < 0.08) grid[y][x] = TILE.STONE;
-          else if (roll < 0.42) grid[y][x] = TILE.BRICK;
+          if (roll < 0.13) grid[y][x] = TILE.STONE;
+          else if (roll < 0.45) grid[y][x] = TILE.BRICK;
         }
       }
     }
@@ -654,11 +656,28 @@ export class Game {
     });
   }
 
-  destroyBrick(x, y) {
+  destroyBrick(x, y, now = this.now(), ownerId = null) {
     if (this.grid[y][x] !== TILE.BRICK) return;
     this.grid[y][x] = TILE.FLOOR;
     this.destroyed.push({ x, y });
     this.emitEvent('wall-break', { x, y });
+
+    // Small chance a hidden trap bomb appears when a block is broken.
+    if (this.rng() < TRAP_BOMB_CHANCE && !this.bombAt(x, y)) {
+      const bomb = {
+        id: (this.bombSeq += 1),
+        ownerId,
+        x,
+        y,
+        placedAt: now,
+        explodeAt: now + TRAP_BOMB_FUSE_MS,
+        range: BLAST_RANGE,
+        trap: true,
+        counted: false,
+      };
+      this.bombs.push(bomb);
+      this.emitEvent('bomb-place', { bombId: bomb.id, playerId: ownerId, x, y, trap: true });
+    }
   }
 
   explodeBomb(bomb, now, detonated) {
@@ -669,7 +688,7 @@ export class Game {
     if (bombIndex >= 0) this.bombs.splice(bombIndex, 1);
 
     const owner = this.players.get(bomb.ownerId);
-    if (owner) owner.bombsActive = Math.max(0, owner.bombsActive - 1);
+    if (owner && bomb.counted !== false) owner.bombsActive = Math.max(0, owner.bombsActive - 1);
 
     this.emitEvent('explosion', { x: bomb.x, y: bomb.y, bombId: bomb.id });
     this.addFlame(bomb.x, bomb.y, 'center', now);
@@ -684,7 +703,7 @@ export class Game {
         if (this.grid[y][x] === TILE.STONE) break;
 
         if (this.grid[y][x] === TILE.BRICK) {
-          this.destroyBrick(x, y);
+          this.destroyBrick(x, y, now, bomb.ownerId);
           break;
         }
 
@@ -927,6 +946,7 @@ export class Game {
         x: bomb.x,
         y: bomb.y,
         fuseLeftMs: Math.max(0, bomb.explodeAt - now),
+        fuseMs: Math.max(1, bomb.explodeAt - bomb.placedAt),
         range: bomb.range,
       })),
       coins: this.coins.map((coin) => ({

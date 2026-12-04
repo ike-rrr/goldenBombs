@@ -168,3 +168,6 @@ export const GAME_MODES = Object.freeze({
 });
 export const DEFAULT_MODE = GAME_MODES.COIN_RUSH;
 export const FFA_LIVES = 3;
+
+export const TRAP_BOMB_CHANCE = 0.12;
+export const TRAP_BOMB_FUSE_MS = 1400;

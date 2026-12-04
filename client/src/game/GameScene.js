@@ -512,6 +512,7 @@ export class GameScene extends Phaser.Scene {
       }
 
       entry.fuseLeftMs = bomb.fuseLeftMs;
+      entry.fuseMs = bomb.fuseMs ?? entry.fuseMs ?? BOMB_FUSE_MS;
       entry.range = bomb.range ?? entry.range ?? 2;
       entry.sprite.setPosition(center.x, center.y);
       entry.rangeLabel.setPosition(center.x, center.y - 1);
@@ -519,7 +520,7 @@ export class GameScene extends Phaser.Scene {
       const secondsLeft = Math.max(0, Math.ceil((entry.fuseLeftMs ?? 0) / 1000));
       entry.rangeLabel.setText(String(secondsLeft));
 
-      const ratio = Phaser.Math.Clamp((entry.fuseLeftMs ?? BOMB_FUSE_MS) / BOMB_FUSE_MS, 0, 1);
+      const ratio = Phaser.Math.Clamp((entry.fuseLeftMs ?? entry.fuseMs) / (entry.fuseMs || BOMB_FUSE_MS), 0, 1);
       const tint = Phaser.Display.Color.Interpolate.ColorWithColor(
         { r: 255, g: 70, b: 70 },
         { r: 255, g: 255, b: 255 },
@@ -806,7 +807,7 @@ export class GameScene extends Phaser.Scene {
       if (bomb.rangeLabel) {
         const secondsLeft = Math.max(0, Math.ceil((bomb.fuseLeftMs ?? 0) / 1000));
         bomb.rangeLabel.setText(String(secondsLeft));
-        const ratio = Phaser.Math.Clamp((bomb.fuseLeftMs ?? BOMB_FUSE_MS) / BOMB_FUSE_MS, 0, 1);
+        const ratio = Phaser.Math.Clamp((bomb.fuseLeftMs ?? (bomb.fuseMs || BOMB_FUSE_MS)) / (bomb.fuseMs || BOMB_FUSE_MS), 0, 1);
         const tint = Phaser.Display.Color.Interpolate.ColorWithColor(
           { r: 255, g: 70, b: 70 },
           { r: 255, g: 255, b: 255 },
