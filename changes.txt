@@ -540,3 +540,18 @@ cada uno.
     - Cambie el icono de monedas sobre el jugador en modo normal a un punto
       dorado (?) para que represente mejor una moneda.
     - Verificacion: npm run build correcto.
+
+
+18. PROMPT: "he cambiado de idea, podrias hacer que el numero de la bomba sea el
+    contador hasta que explote y que el radio se muestre en el mapa al colocarla?"
+
+    QUE HICE:
+    - En GameScene.js el numero sobre la bomba ahora muestra la cuenta atras
+      (segundos restantes segun fuseLeftMs), actualizada tambien en el bucle de
+      update para que baje de forma fluida.
+    - Al colocar/sincronizar una bomba se dibuja su radio en el mapa (overlay
+      semitransparente rojo sobre las casillas afectadas), calculado en cliente
+      con la misma regla de propagacion (se para en piedra y en ladrillo).
+    - El overlay se actualiza si la bomba se mueve (empuje) y se elimina al
+      explotar/desaparecer la bomba.
+    - Verificacion: npm test 38/38 y npm run build correcto.

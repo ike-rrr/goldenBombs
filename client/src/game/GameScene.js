@@ -242,12 +242,12 @@ export class GameScene extends Phaser.Scene {
 
     this.processEvents(state.events ?? []);
     this.mode = state.mode || this.mode || 'coin-rush';
+    this.syncDestroyed(state.destroyed ?? []);
     this.syncPlayers(state.players ?? []);
     this.syncBombs(state.bombs ?? []);
     this.syncCoins(state.coins ?? []);
     this.syncPowerups(state.powerups ?? []);
     this.syncFlames(state.flames ?? []);
-    this.syncDestroyed(state.destroyed ?? []);
   }
 
   processEvents(events) {
@@ -438,6 +438,46 @@ export class GameScene extends Phaser.Scene {
     };
   }
 
+  getBombBlastTiles(x, y, range) {
+    const tiles = [{ x, y }];
+    const dirs = [
+      { dx: 1, dy: 0 },
+      { dx: -1, dy: 0 },
+      { dx: 0, dy: 1 },
+      { dx: 0, dy: -1 },
+    ];
+    for (const dir of dirs) {
+      for (let step = 1; step <= range; step += 1) {
+        const tx = x + dir.dx * step;
+        const ty = y + dir.dy * step;
+        const tile = this.map?.[ty]?.[tx];
+        if (tile === undefined || tile === 1) break; // stone or out
+        tiles.push({ x: tx, y: ty });
+        if (tile === 2) break; // brick stops blast
+      }
+    }
+    return tiles;
+  }
+
+  renderBombRadius(entry, bomb) {
+    const key = `${bomb.x},${bomb.y},${bomb.range ?? 2}`;
+    if (entry.radiusKey === key && entry.radiusTiles?.length) return;
+    if (entry.radiusTiles) {
+      for (const obj of entry.radiusTiles) obj.destroy();
+    }
+    entry.radiusTiles = [];
+    entry.radiusKey = key;
+    const tiles = this.getBombBlastTiles(bomb.x, bomb.y, bomb.range ?? 2);
+    for (const tile of tiles) {
+      const center = this.tileCenter(tile.x, tile.y);
+      const rect = this.add.rectangle(center.x, center.y, TILE_SIZE - 2, TILE_SIZE - 2, 0xff5a4a, 0.18);
+      rect.setStrokeStyle(1, 0xff8a70, 0.35);
+      rect.setDepth(7);
+      this.layers.decals.add(rect);
+      entry.radiusTiles.push(rect);
+    }
+  }
+
   syncBombs(bombs) {
     const seen = new Set();
 
@@ -449,15 +489,16 @@ export class GameScene extends Phaser.Scene {
       if (!entry) {
         const sprite = this.add.image(center.x, center.y, 'bomb-0').setScale(0);
         const rangeLabel = this.add
-          .text(center.x, center.y - 1, String(bomb.range ?? 2), {
+          .text(center.x, center.y - 1, '2', {
             fontFamily: 'Silkscreen, monospace',
-            fontSize: '10px',
+            fontSize: '12px',
             color: '#fff8df',
             stroke: '#1a1020',
             strokeThickness: 4,
             resolution: 2,
           })
-          .setOrigin(0.5);
+          .setOrigin(0.5)
+          .setDepth(16);
         this.layers.bombs.add(sprite);
         this.layers.bombs.add(rangeLabel);
         this.tweens.add({
@@ -466,7 +507,7 @@ export class GameScene extends Phaser.Scene {
           duration: 190,
           ease: 'Back.Out',
         });
-        entry = { sprite, rangeLabel, fuseLeftMs: bomb.fuseLeftMs, range: bomb.range ?? 2 };
+        entry = { sprite, rangeLabel, fuseLeftMs: bomb.fuseLeftMs, range: bomb.range ?? 2, radiusTiles: [], radiusKey: '' };
         this.bombSprites.set(bomb.id, entry);
       }
 
@@ -474,7 +515,9 @@ export class GameScene extends Phaser.Scene {
       entry.range = bomb.range ?? entry.range ?? 2;
       entry.sprite.setPosition(center.x, center.y);
       entry.rangeLabel.setPosition(center.x, center.y - 1);
-      entry.rangeLabel.setText(String(entry.range));
+
+      const secondsLeft = Math.max(0, Math.ceil((entry.fuseLeftMs ?? 0) / 1000));
+      entry.rangeLabel.setText(String(secondsLeft));
 
       const ratio = Phaser.Math.Clamp((entry.fuseLeftMs ?? BOMB_FUSE_MS) / BOMB_FUSE_MS, 0, 1);
       const tint = Phaser.Display.Color.Interpolate.ColorWithColor(
@@ -485,12 +528,15 @@ export class GameScene extends Phaser.Scene {
       );
       entry.sprite.setTint(Phaser.Display.Color.GetColor(tint.r, tint.g, tint.b));
       entry.rangeLabel.setColor(ratio < 0.35 ? '#ffd0d0' : '#fff8df');
+
+      this.renderBombRadius(entry, bomb);
     }
 
     for (const [id, entry] of this.bombSprites.entries()) {
       if (seen.has(id)) continue;
       entry.sprite.destroy();
       entry.rangeLabel?.destroy();
+      if (entry.radiusTiles) for (const obj of entry.radiusTiles) obj.destroy();
       this.bombSprites.delete(id);
     }
   }
@@ -751,10 +797,25 @@ export class GameScene extends Phaser.Scene {
     }
 
     for (const [id, bomb] of this.bombSprites.entries()) {
+      bomb.fuseLeftMs = Math.max(0, (bomb.fuseLeftMs ?? BOMB_FUSE_MS) - delta);
       const frame = Math.floor(this.time.now / 140 + id * 0.35) % 3;
       const key = `bomb-${frame}`;
       if (bomb.sprite.texture.key !== key) bomb.sprite.setTexture(key);
       bomb.sprite.setAlpha(bomb.fuseLeftMs < 700 && Math.floor(this.time.now / 85) % 2 === 0 ? 0.5 : 1);
+
+      if (bomb.rangeLabel) {
+        const secondsLeft = Math.max(0, Math.ceil((bomb.fuseLeftMs ?? 0) / 1000));
+        bomb.rangeLabel.setText(String(secondsLeft));
+        const ratio = Phaser.Math.Clamp((bomb.fuseLeftMs ?? BOMB_FUSE_MS) / BOMB_FUSE_MS, 0, 1);
+        const tint = Phaser.Display.Color.Interpolate.ColorWithColor(
+          { r: 255, g: 70, b: 70 },
+          { r: 255, g: 255, b: 255 },
+          100,
+          Math.round(ratio * 100),
+        );
+        bomb.sprite.setTint(Phaser.Display.Color.GetColor(tint.r, tint.g, tint.b));
+        bomb.rangeLabel.setColor(ratio < 0.35 ? '#ffd0d0' : '#fff8df');
+      }
     }
 
     for (const [id, coin] of this.coinSprites.entries()) {
