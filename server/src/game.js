@@ -282,8 +282,15 @@ export class Game {
     this.maxCoins = isLarge ? COINS_MAX_LARGE : COINS_MAX;
     this.startingSpecialCoins = isLarge ? SPECIAL_COINS_START_LARGE : SPECIAL_COINS_START;
     this.maxSpecialCoins = isLarge ? SPECIAL_COINS_MAX_LARGE : SPECIAL_COINS_MAX;
-    this.startingPowerups = isLarge ? POWERUP_START_LARGE : POWERUP_START;
-    this.maxPowerups = isLarge ? POWERUP_MAX_LARGE : POWERUP_MAX;
+    if (this.mode === GAME_MODES.FFA) {
+      this.startingPowerups = FFA_POWERUP_START;
+      this.maxPowerups = FFA_POWERUP_MAX;
+      this.powerupRespawnMs = FFA_POWERUP_RESPAWN_MS;
+    } else {
+      this.startingPowerups = isLarge ? POWERUP_START_LARGE : POWERUP_START;
+      this.maxPowerups = isLarge ? POWERUP_MAX_LARGE : POWERUP_MAX;
+      this.powerupRespawnMs = POWERUP_RESPAWN_MS;
+    }
 
     const generated = mapData ?? generateMap(rng, {
       playerCount: this.players.size,

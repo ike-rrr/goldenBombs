@@ -686,3 +686,16 @@ cada uno.
     - Cooldown de movimiento en FFA/PvP ajustado a 333 ms (1 movimiento cada
       1/3 de segundo aprox.).
     - Verificacion: npm test 38/38 y npm run build correcto.
+
+
+29. PROMPT: "anade los powerups al modo pvp, pero con una tasa de spawn
+    bastante baja"
+
+    QUE HICE:
+    - En FFA/PvP ahora se generan power-ups (no monedas/gemas), con tasa baja:
+      1 inicial, maximo 2, respawn cada 20 s (constants/game.js).
+    - Se permite recoger power-ups en FFA y el HUD muestra efectos activos en
+      FFA (ui.js).
+    - Test de FFA actualizado para reflejar que no hay coins/gems pero si puede
+      haber power-ups.
+    - Verificacion: npm test 38/38 y npm run build correcto.
