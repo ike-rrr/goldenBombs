@@ -671,3 +671,18 @@ cada uno.
     - El color se mezcla hacia rojo al acercarse la explosion para mantener la
       se�al visual de peligro.
     - Verificacion: npm run build correcto.
+
+
+28. PROMPT: "anade los sonidos a pvp y revierte los cambios de las bombas,
+    aumenta el cooldown de movimiento para que se puedan mover una vez cada 1/3
+    de segundo"
+
+    QUE HICE:
+    - Los sonidos ya estaban conectados por eventos en GameScene y aplican
+      tambien en PvP/FFA (sin cambio adicional de codigo necesario).
+    - Revertidos los cambios recientes de bombas: se quita la mecha mas corta en
+      PvP, se quita la inmunidad a las propias bombas y se quita el color de
+      bomba por dueno (vuelve al comportamiento anterior).
+    - Cooldown de movimiento en FFA/PvP ajustado a 333 ms (1 movimiento cada
+      1/3 de segundo aprox.).
+    - Verificacion: npm test 38/38 y npm run build correcto.
