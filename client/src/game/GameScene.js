@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { buildTextures, hash2d } from './pixelArt.js';
 import { playerColor } from './palette.js';
+import { Sfx } from './sfx.js';
 
 const TILE_SIZE = 48;
 const WALK_FRAME_MS = 120;
@@ -30,6 +31,7 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     buildTextures(this);
+    this.sfx = this.sfx || new Sfx();
 
     this.layers = {
       floor: this.add.container(0, 0).setDepth(0),
@@ -68,6 +70,7 @@ export class GameScene extends Phaser.Scene {
 
   bindInput() {
     this.handleKeyDown = (event) => {
+      this.sfx?.ensure();
       if (!this.activeRound) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.target instanceof HTMLElement && /INPUT|TEXTAREA/.test(event.target.tagName)) {
@@ -144,6 +147,7 @@ export class GameScene extends Phaser.Scene {
     if (!direction) return;
     this.lastSentAt = now;
     this.onMove?.(direction);
+    this.sfx?.step();
   }
 
   beginGame(payload) {
@@ -256,15 +260,18 @@ export class GameScene extends Phaser.Scene {
 
       if (event.type === 'wall-break') {
         this.removeWall(event.x, event.y, true);
+        this.sfx?.wallBreak();
       } else if (event.type === 'player-hit') {
         this.spawnBurst(center.x, center.y, 'spark-white', 8, [0xffffff, 0xff7b6b, 0xffd447]);
         this.cameras.main.shake(130, 0.006);
+        this.sfx?.hit();
         if (event.playerId === this.localPlayerId) this.onDamage?.();
       } else if (event.type === 'coin-pickup') {
         if (event.special > 0) {
           this.spawnBurst(center.x, center.y, 'spark-white', 12, [
             0x7ee6ff, 0xb39bff, 0xffffff,
           ]);
+          this.sfx?.gem();
           if (event.playerId === this.localPlayerId) {
             this.spawnFloatingText(center.x, center.y - 14, `GEM +${event.amount}`, '#7ee6ff');
             this.onToast?.(`Special gem! +${event.amount} coins`);
@@ -273,6 +280,7 @@ export class GameScene extends Phaser.Scene {
           this.spawnBurst(center.x, center.y, 'spark-gold', 6, [
             0xffd447, 0xfff3b0, 0xff9f1c,
           ]);
+          this.sfx?.coin();
           if (event.playerId === this.localPlayerId) {
             this.spawnFloatingText(center.x, center.y - 10, `+${event.amount}`, '#ffd447');
           }
@@ -288,22 +296,27 @@ export class GameScene extends Phaser.Scene {
             ? [0x7ee6ff, 0xb9f4ff, 0xffffff]
             : [0xff4f5f, 0xff7b7b, 0xfff8df],
         );
+        this.sfx?.powerup();
         const label = event.applied ? info.text : 'MAX!';
         this.spawnFloatingText(center.x, center.y - 14, label, info.color);
         if (event.playerId === this.localPlayerId && event.applied) {
           this.onToast?.(`${info.text} — ${event.powerupType === 'range' ? `blast ${event.range}` : 'faster movement'}`);
         }
+      } else if (event.type === 'bomb-place') {
+        this.sfx?.bombPlace();
       } else if (event.type === 'explosion') {
         this.cameras.main.shake(100, 0.004);
         this.spawnBurst(center.x, center.y, 'spark-gold', 7, [0xffd447, 0xff7b2f, 0xff4f38]);
+        this.sfx?.explosion();
       } else if (event.type === 'player-eliminated') {
         this.spawnBurst(center.x, center.y, 'spark-white', 14, [0xffffff, 0xff5c6b, 0xffd447]);
         this.cameras.main.shake(160, 0.008);
+        this.sfx?.death();
         if (event.playerId === this.localPlayerId) {
           this.onToast?.('You were eliminated!');
         }
       } else if (event.type === 'bomb-move') {
-        // Position is synced from state; optional small dust could go here.
+        this.sfx?.push();
       } else if (event.type === 'player-left') {
         this.onToast?.(`${event.playerId === this.localPlayerId ? 'You' : 'A player'} left the match.`);
       }

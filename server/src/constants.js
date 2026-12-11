@@ -171,3 +171,6 @@ export const FFA_LIVES = 3;
 
 export const TRAP_BOMB_CHANCE = 0.12;
 export const TRAP_BOMB_FUSE_MS = 1400;
+
+export const FFA_MOVE_COOLDOWN_MS = 190;
+export const FFA_BLAST_RANGE = 3;

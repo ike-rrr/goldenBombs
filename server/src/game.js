@@ -13,6 +13,8 @@ import {
   DEFAULT_MODE,
   DIRECTIONS,
   FFA_LIVES,
+  FFA_MOVE_COOLDOWN_MS,
+  FFA_BLAST_RANGE,
   GAME_MODES,
   getEscapeTiles,
   getMapSize,
@@ -236,6 +238,8 @@ export class Game {
   constructor({ members, rng = Math.random, now = Date.now(), mapData = null, durationMs = null, mode = DEFAULT_MODE }) {
     this.rng = rng;
     this.mode = mode === GAME_MODES.FFA ? GAME_MODES.FFA : GAME_MODES.COIN_RUSH;
+    this.baseMoveCooldownMs = this.mode === GAME_MODES.FFA ? FFA_MOVE_COOLDOWN_MS : MOVE_COOLDOWN_MS;
+    this.baseBlastRange = this.mode === GAME_MODES.FFA ? FFA_BLAST_RANGE : BLAST_RANGE;
     this.startedAt = now;
     this.finished = false;
     this.bombSeq = 0;
@@ -258,7 +262,7 @@ export class Game {
         lastMoveAt: Number.NEGATIVE_INFINITY,
         invulnerableUntil: 0,
         bombsActive: 0,
-        range: BLAST_RANGE,
+        range: this.baseBlastRange,
         rangeLevel: 0,
         speedLevel: 0,
       });
@@ -671,7 +675,7 @@ export class Game {
         y,
         placedAt: now,
         explodeAt: now + TRAP_BOMB_FUSE_MS,
-        range: BLAST_RANGE,
+        range: this.baseBlastRange ?? BLAST_RANGE,
         trap: true,
         counted: false,
       };

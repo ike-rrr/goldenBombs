@@ -624,3 +624,28 @@ cada uno.
     - Cambie la cara del personaje magenta/rosa para diferenciarla del azul:
       pestanas y boca de gato (frontal/lateral) en client/src/game/pixelArt.js.
     - Verificacion: npm run build correcto.
+
+
+24. PROMPT: "podrias anadir sonidos a los pasos, bombas, muertes, explosiones,
+    bloques rotos, recogida de monedas, etc..."
+
+    QUE HICE:
+    - Anadi un modulo de SFX sintetizados con Web Audio API (sin archivos de
+      audio) en client/src/game/sfx.js.
+    - Conecte sonidos en GameScene para: pasos (al mover), colocar bomba,
+      explosion, romper bloque, recoger moneda/gema, recoger power-up, golpe,
+      muerte/eliminacion y empuje de bomba.
+    - El AudioContext se activa con la primera interaccion de teclado/puntero.
+    - Verificacion: npm run build correcto.
+
+
+25. PROMPT: "podrias aumentar el cooldown de movimiento en el modo pvp, para que
+    no sea posible huir todo el rato de la bomba, eso y anadir en 1 el radio de
+    explosion base en el modo pvp"
+
+    QUE HICE:
+    - En server/src/constants.js y server/src/game.js ajuste el modo FFA/PvP:
+      cooldown base de movimiento aumentado a 190 ms (vs 130 ms en coin-rush)
+      y radio base de explosion aumentado en +1 (3 en FFA vs 2 en coin-rush).
+    - Las bombas trampa usan tambien el radio base del modo.
+    - Verificacion: npm test 38/38 y npm run build correcto.
