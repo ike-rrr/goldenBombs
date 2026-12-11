@@ -47,6 +47,7 @@ export class GameScene extends Phaser.Scene {
 
     this.wallSprites = new Map();
     this.playerSprites = new Map();
+    this.playersById = new Map();
     this.bombSprites = new Map();
     this.coinSprites = new Map();
     this.powerupSprites = new Map();
@@ -325,6 +326,7 @@ export class GameScene extends Phaser.Scene {
 
   syncPlayers(players) {
     const seen = new Set();
+    this.playersById = new Map(players.map((p) => [p.id, p]));
 
     for (const state of players) {
       seen.add(state.id);
@@ -519,13 +521,14 @@ export class GameScene extends Phaser.Scene {
           duration: 190,
           ease: 'Back.Out',
         });
-        entry = { sprite, rangeLabel, fuseLeftMs: bomb.fuseLeftMs, range: bomb.range ?? 2, radiusTiles: [], radiusKey: '' };
+        entry = { sprite, rangeLabel, fuseLeftMs: bomb.fuseLeftMs, range: bomb.range ?? 2, radiusTiles: [], radiusKey: '', ownerId: bomb.ownerId };
         this.bombSprites.set(bomb.id, entry);
       }
 
       entry.fuseLeftMs = bomb.fuseLeftMs;
       entry.fuseMs = bomb.fuseMs ?? entry.fuseMs ?? BOMB_FUSE_MS;
       entry.range = bomb.range ?? entry.range ?? 2;
+      entry.ownerId = bomb.ownerId;
       entry.sprite.setPosition(center.x, center.y);
       entry.rangeLabel.setPosition(center.x, center.y - 1);
 
@@ -533,9 +536,17 @@ export class GameScene extends Phaser.Scene {
       entry.rangeLabel.setText(String(secondsLeft));
 
       const ratio = Phaser.Math.Clamp((entry.fuseLeftMs ?? entry.fuseMs) / (entry.fuseMs || BOMB_FUSE_MS), 0, 1);
+      let base = { r: 255, g: 255, b: 255 };
+      if (this.mode === 'ffa') {
+        const owner = this.playersById?.get(bomb.ownerId);
+        if (owner) {
+          const c = Phaser.Display.Color.HexStringToColor(playerColor(owner.colorIndex).body);
+          base = { r: c.red, g: c.green, b: c.blue };
+        }
+      }
       const tint = Phaser.Display.Color.Interpolate.ColorWithColor(
         { r: 255, g: 70, b: 70 },
-        { r: 255, g: 255, b: 255 },
+        base,
         100,
         Math.round(ratio * 100),
       );
@@ -846,13 +857,15 @@ export class GameScene extends Phaser.Scene {
         const secondsLeft = Math.max(0, Math.ceil((bomb.fuseLeftMs ?? 0) / 1000));
         bomb.rangeLabel.setText(String(secondsLeft));
         const ratio = Phaser.Math.Clamp((bomb.fuseLeftMs ?? (bomb.fuseMs || BOMB_FUSE_MS)) / (bomb.fuseMs || BOMB_FUSE_MS), 0, 1);
-        const tint = Phaser.Display.Color.Interpolate.ColorWithColor(
-          { r: 255, g: 70, b: 70 },
-          { r: 255, g: 255, b: 255 },
-          100,
-          Math.round(ratio * 100),
-        );
-        bomb.sprite.setTint(Phaser.Display.Color.GetColor(tint.r, tint.g, tint.b));
+        let base = { r: 255, g: 255, b: 255 };
+        if (this.mode === 'ffa') {
+          const owner = this.playersById?.get(bomb.ownerId);
+          if (owner) {
+            const c = Phaser.Display.Color.HexStringToColor(playerColor(owner.colorIndex).body);
+            base = { r: c.red, g: c.green, b: c.blue };
+          }
+        }
+        bomb.sprite.setTint(Phaser.Display.Color.GetColor(Phaser.Math.Linear(255, base.r, ratio), Phaser.Math.Linear(70, base.g, ratio), Phaser.Math.Linear(70, base.b, ratio)));
         bomb.rangeLabel.setColor(ratio < 0.35 ? '#ffd0d0' : '#fff8df');
       }
     }

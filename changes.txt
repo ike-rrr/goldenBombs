@@ -649,3 +649,25 @@ cada uno.
       y radio base de explosion aumentado en +1 (3 en FFA vs 2 en coin-rush).
     - Las bombas trampa usan tambien el radio base del modo.
     - Verificacion: npm test 38/38 y npm run build correcto.
+
+
+26. PROMPT: "make the fuse of the bomb shorter on pvp and make the player
+    inmune to its own bombs"
+
+    QUE HICE:
+    - En modo FFA/PvP la mecha de bomba es mas corta (1600 ms vs 2200 ms en
+      coin-rush) (server/src/constants.js y server/src/game.js).
+    - Los jugadores son inmunes a las llamas de sus propias bombas: se guarda
+      ownerId en las llamas y se ignora el dano cuando la llama pertenece solo
+      al propio jugador.
+    - Verificacion: npm test 38/38 y npm run build correcto.
+
+
+27. PROMPT: "haz q la bomba en el modo pvp sea del color de quien la coloca"
+
+    QUE HICE:
+    - En modo FFA/PvP las bombas se tintan con el color del jugador que las
+      coloca (GameScene.js), usando ownerId del estado y la paleta del jugador.
+    - El color se mezcla hacia rojo al acercarse la explosion para mantener la
+      se�al visual de peligro.
+    - Verificacion: npm run build correcto.

@@ -15,6 +15,7 @@ import {
   FFA_LIVES,
   FFA_MOVE_COOLDOWN_MS,
   FFA_BLAST_RANGE,
+  FFA_BOMB_FUSE_MS,
   GAME_MODES,
   getEscapeTiles,
   getMapSize,
@@ -240,6 +241,7 @@ export class Game {
     this.mode = mode === GAME_MODES.FFA ? GAME_MODES.FFA : GAME_MODES.COIN_RUSH;
     this.baseMoveCooldownMs = this.mode === GAME_MODES.FFA ? FFA_MOVE_COOLDOWN_MS : MOVE_COOLDOWN_MS;
     this.baseBlastRange = this.mode === GAME_MODES.FFA ? FFA_BLAST_RANGE : BLAST_RANGE;
+    this.baseBombFuseMs = this.mode === GAME_MODES.FFA ? FFA_BOMB_FUSE_MS : BOMB_FUSE_MS;
     this.startedAt = now;
     this.finished = false;
     this.bombSeq = 0;
@@ -627,7 +629,7 @@ export class Game {
       x: player.x,
       y: player.y,
       placedAt: now,
-      explodeAt: now + BOMB_FUSE_MS,
+      explodeAt: now + (this.baseBombFuseMs ?? BOMB_FUSE_MS),
       range: player.range,
     };
 
@@ -643,12 +645,16 @@ export class Game {
     return true;
   }
 
-  addFlame(x, y, kind, now) {
+  addFlame(x, y, kind, now, ownerId = null) {
     const existing = this.flames.find((flame) => flame.x === x && flame.y === y);
 
     if (existing) {
       existing.expiresAt = Math.max(existing.expiresAt, now + BLAST_MS);
       if (kind === 'center') existing.kind = 'center';
+      if (ownerId != null) {
+        existing.ownerIds = existing.ownerIds || [];
+        if (!existing.ownerIds.includes(ownerId)) existing.ownerIds.push(ownerId);
+      }
       return;
     }
 
@@ -656,6 +662,7 @@ export class Game {
       x,
       y,
       kind,
+      ownerIds: ownerId != null ? [ownerId] : [],
       expiresAt: now + BLAST_MS,
     });
   }
@@ -695,7 +702,7 @@ export class Game {
     if (owner && bomb.counted !== false) owner.bombsActive = Math.max(0, owner.bombsActive - 1);
 
     this.emitEvent('explosion', { x: bomb.x, y: bomb.y, bombId: bomb.id });
-    this.addFlame(bomb.x, bomb.y, 'center', now);
+    this.addFlame(bomb.x, bomb.y, 'center', now, bomb.ownerId);
 
     for (const [directionName, { dx, dy }] of Object.entries(DIRECTIONS)) {
       for (let step = 1; step <= bomb.range; step += 1) {
@@ -712,7 +719,7 @@ export class Game {
         }
 
         const isEnd = step === bomb.range;
-        this.addFlame(x, y, isEnd ? `end-${directionName}` : directionName, now);
+        this.addFlame(x, y, isEnd ? `end-${directionName}` : directionName, now, bomb.ownerId);
 
         const chainedBomb = this.bombAt(x, y);
         if (chainedBomb && !detonated.has(chainedBomb.id)) {
@@ -810,12 +817,14 @@ export class Game {
 
     this.flames = this.flames.filter((flame) => flame.expiresAt > now);
 
-    const flameKeys = new Set(this.flames.map((flame) => `${flame.x},${flame.y}`));
     for (const player of [...this.players.values()]) {
       if (player.alive === false) continue;
-      if (flameKeys.has(`${player.x},${player.y}`)) {
-        this.damagePlayer(player.id, now);
-      }
+      const flame = this.flames.find((entry) => entry.x === player.x && entry.y === player.y);
+      if (!flame) continue;
+      const ownerIds = flame.ownerIds || (flame.ownerId != null ? [flame.ownerId] : []);
+      // Players are immune to their own bomb flames.
+      if (ownerIds.length > 0 && ownerIds.every((id) => id === player.id)) continue;
+      this.damagePlayer(player.id, now);
     }
 
     if (this.mode === GAME_MODES.COIN_RUSH) {

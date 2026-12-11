@@ -174,3 +174,4 @@ export const TRAP_BOMB_FUSE_MS = 1400;
 
 export const FFA_MOVE_COOLDOWN_MS = 190;
 export const FFA_BLAST_RANGE = 3;
+export const FFA_BOMB_FUSE_MS = 1600;
