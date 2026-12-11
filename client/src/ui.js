@@ -346,7 +346,7 @@ export class GameUI {
     this.renderScoreboard(players, myId);
     this.damageFlash.classList.remove('flash');
     if (this.myStatLabel) this.myStatLabel.textContent = mode === 'ffa' ? 'MY LIVES' : 'MY COINS';
-    if (this.activeEffects) this.activeEffects.classList.toggle('hidden', mode === 'ffa');
+    if (this.activeEffects) this.activeEffects.classList.toggle('hidden', false);
   }
 
   renderScoreboard(players, myId) {

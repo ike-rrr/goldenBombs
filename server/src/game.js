@@ -15,6 +15,9 @@ import {
   FFA_LIVES,
   FFA_MOVE_COOLDOWN_MS,
   FFA_BLAST_RANGE,
+  FFA_POWERUP_START,
+  FFA_POWERUP_MAX,
+  FFA_POWERUP_RESPAWN_MS,
   FFA_BOMB_FUSE_MS,
   GAME_MODES,
   getEscapeTiles,
@@ -323,6 +326,8 @@ export class Game {
       this.spawnStartingCoins(component);
       this.spawnStartingPowerups(component);
       this.spawnStartingSpecialCoins(component);
+    } else {
+      this.spawnStartingPowerups(component);
     }
 
     this.events.push({
@@ -543,8 +548,8 @@ export class Game {
 
     if (this.mode === GAME_MODES.COIN_RUSH) {
       this.pickupCoins(player, now);
-      this.pickupPowerups(player);
     }
+    this.pickupPowerups(player);
     return true;
   }
 
@@ -574,7 +579,6 @@ export class Game {
   }
 
   pickupPowerups(player) {
-    if (this.mode !== GAME_MODES.COIN_RUSH) return 0;
     if (player.alive === false) return 0;
     const picked = this.powerups.filter(
       (powerup) => powerup.x === player.x && powerup.y === player.y,
@@ -833,11 +837,11 @@ export class Game {
         if (specialCoins < this.maxSpecialCoins) this.spawnSpecialCoin();
         this.nextSpecialCoinAt = now + SPECIAL_COIN_RESPAWN_MS;
       }
+    }
 
-      if (now >= this.nextPowerupAt) {
-        if (this.powerups.length < this.maxPowerups) this.spawnPowerup();
-        this.nextPowerupAt = now + POWERUP_RESPAWN_MS;
-      }
+    if (now >= this.nextPowerupAt) {
+      if (this.powerups.length < this.maxPowerups) this.spawnPowerup();
+      this.nextPowerupAt = now + (this.powerupRespawnMs ?? POWERUP_RESPAWN_MS);
     }
 
     if (this.mode === GAME_MODES.FFA) {

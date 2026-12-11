@@ -175,3 +175,7 @@ export const TRAP_BOMB_FUSE_MS = 1400;
 export const FFA_MOVE_COOLDOWN_MS = 333;
 export const FFA_BLAST_RANGE = 3;
 export const FFA_BOMB_FUSE_MS = 1600;
+
+export const FFA_POWERUP_START = 1;
+export const FFA_POWERUP_MAX = 2;
+export const FFA_POWERUP_RESPAWN_MS = 20000;

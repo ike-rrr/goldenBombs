@@ -735,7 +735,7 @@ test('FFA mode gives players lives and bombs remove one life', () => {
   assert.equal(a.alive, false);
 });
 
-test('FFA mode ends when one player remains and has no coin/powerup spawns', () => {
+test('FFA mode ends when one player remains and has no coin/gem spawns (powerups allowed)', () => {
   const map = flatMap();
   const ffa = new Game({
     members: [
@@ -749,13 +749,14 @@ test('FFA mode ends when one player remains and has no coin/powerup spawns', () 
     mode: GAME_MODES.FFA,
   });
   assert.equal(ffa.coins.length, 0);
-  assert.equal(ffa.powerups.length, 0);
+  assert.ok(ffa.powerups.length <= 2);
   ffa.nextCoinAt = 0;
   ffa.nextSpecialCoinAt = 0;
   ffa.nextPowerupAt = 0;
   ffa.tick(20_000);
   assert.equal(ffa.coins.length, 0);
-  assert.equal(ffa.powerups.length, 0);
+  // FFA can spawn powerups (low rate) but never coins/gems
+  assert.ok(ffa.powerups.length <= 2);
 
   const a = ffa.players.get('a');
   a.lives = 1;
